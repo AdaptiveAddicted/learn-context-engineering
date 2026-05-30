@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-06-04",
+  "title": "Token Budgeting as a First-Class Constraint",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Every technique in this module — compaction, compression, note-taking — is a tactic. Token budgeting is the strategy that governs them all. A serious context system does not ask 'how much can I fit?' It declares 'this request gets a 16,000-token budget' and then *allocates* that budget deliberately across system prompt, tools, retrieval, and history, degrading gracefully when demand exceeds supply. Budgeting turns context assembly from hopeful concatenation into engineered resource management."
+      },
+      {
+        "type": "concept",
+        "heading": "Allocating a Fixed Budget",
+        "body": "Treat the context window like a finite memory allocator with named regions. A typical allocation for an agentic RAG request might reserve a fixed slice for the **system prompt** (non-negotiable behavior), a slice for **tool schemas** (only the tools this task needs), a slice for **retrieved context** (the RAG payload), a slice for **history/memory**, and a mandatory **headroom** for the model's response. The point is that these slices *compete*, and you decide the priority order in advance: the system prompt and the user's actual question are inviolable; retrieval and history are elastic and yield first under pressure. This converts the vague goal 'don't overflow the window' into an explicit policy you can test, tune against cost (Module 8), and reason about.",
+        "keyPoint": "Allocate the window into named, prioritized regions (system, tools, retrieval, history, response headroom) that compete under a fixed total.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "pie showtitle title Token budget allocation (16k example)\n    \"System prompt\" : 1500\n    \"Tool schemas\" : 1500\n    \"Retrieved context\" : 6000\n    \"History / memory\" : 3000\n    \"Response headroom\" : 4000"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "A Budget-Aware Context Assembler",
+        "language": "python",
+        "code": "from dataclasses import dataclass, field\n\n@dataclass\nclass Budget:\n    total: int = 16_000\n    response_headroom: int = 4_000\n    system: int = 1_500\n    tools: int = 1_500\n    # retrieval + history share the remainder, retrieval prioritized\n    def elastic(self) -> int:\n        return self.total - self.response_headroom - self.system - self.tools\n\ndef assemble(system: str, tools: str, ranked_chunks: list[str],\n             history: list[str], budget: Budget, count) -> list[dict]:\n    remaining = budget.elastic()\n\n    # 1) Fill retrieval first, in rank order, until its share is spent.\n    retrieval_cap = int(remaining * 0.66)   # retrieval gets 2/3 of elastic space\n    chosen, used = [], 0\n    for ch in ranked_chunks:               # already re-ranked (Module 3)\n        t = count(ch)\n        if used + t > retrieval_cap:\n            break                          # graceful degradation: drop the tail\n        chosen.append(ch); used += t\n\n    # 2) Fill history with whatever elastic budget remains, most-recent first.\n    hist_cap = remaining - used\n    hist, h_used = [], 0\n    for m in reversed(history):\n        t = count(m)\n        if h_used + t > hist_cap:\n            break\n        hist.insert(0, m); h_used += t\n\n    # 3) Order for primacy/recency: question and best chunk at the edges (Module 1).\n    context = \"\\n\\n\".join(chosen)\n    user = f\"<context>\\n{context}\\n</context>\\n<question>{history[-1]}</question>\"\n    return [{\"role\": \"system\", \"content\": system + \"\\n\" + tools},\n            *[{\"role\": \"user\", \"content\": h} for h in hist[:-1]],\n            {\"role\": \"user\", \"content\": user}]\n\n# Under pressure, the lowest-ranked chunks and oldest turns are dropped FIRST,\n# never the system prompt or the question.",
+        "annotations": [
+          { "line": 17, "note": "Retrieval is filled in rank order and truncated at its cap — graceful degradation drops the least relevant tail, not random content." },
+          { "line": 26, "note": "History yields after retrieval and is filled most-recent-first, honoring the recency that matters most for continuity." },
+          { "line": 34, "note": "Final ordering exploits primacy/recency from Module 1 — the question and strongest evidence sit at the edges of the window." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Graceful Degradation Under Pressure",
+        "body": "The mark of a production assembler is what it does when demand exceeds the budget — and the answer must never be 'crash' or 'silently truncate the middle.' **Graceful degradation** means a defined priority order: protect the system prompt and the user's question absolutely; drop the lowest-ranked retrieved chunks first (they were already the weakest evidence); then trim the oldest history (least relevant to the current turn); and trigger compaction (06-01) if history is still too large. Each elastic region degrades in a way that sheds the least valuable tokens first. Crucially, the assembler should *report* what it dropped (a trace event, Module 8) so degradation is observable, not invisible. This budget-aware, degradation-aware assembler is the literal core of the capstone framework in Module 11 — every other technique plugs into it as a hook.",
+        "keyPoint": "Under pressure, shed the least valuable tokens first (weak chunks, then old history) while protecting system prompt and question — and log what was dropped."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: When asked how you keep a long-running agent from overflowing, describe a budget allocator with prioritized regions and graceful degradation, then name the tactics that feed it: compaction, contextual compression, note-taking, and tool-result clearing. That shows you see budgeting as the strategy and the rest as tactics."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Make the budget *configurable per request*. A cheap model with an 8k window and an expensive model with 200k need different allocations; parameterizing the budget lets the same assembler serve both and lets you trade cost for context at runtime (Module 8)."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Token budgeting is the strategy; compaction, compression, and note-taking are tactics that serve it.",
+          "Allocate the window into named, prioritized regions that compete under a fixed total with reserved response headroom.",
+          "Fill retrieval in rank order and history most-recent-first, then order for primacy/recency.",
+          "Degrade gracefully under pressure — shed weak chunks then old history, protect system prompt and question, and log every drop."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "24 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["token budgeting", "budget allocation", "budget-aware assembler", "graceful degradation", "configurable budgets"],
+    "nextLesson": "les-07-01"
+  }
+}

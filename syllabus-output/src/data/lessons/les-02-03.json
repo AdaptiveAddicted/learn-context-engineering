@@ -1,0 +1,68 @@
+{
+  "lessonId": "les-02-03",
+  "title": "Embeddings Deep Dive: Models, Dimensions, and Matryoshka",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "An embedding model is the lens through which your entire corpus is seen. Pick the wrong lens and every downstream stage inherits the blur — no re-ranker, no graph, no clever assembly fully recovers from a representation that cannot tell your domain's concepts apart. Yet teams routinely default to whatever embedding the tutorial used. This lesson makes you a deliberate chooser: cost, dimension, domain fit, and the elegant trick that lets one model serve many budgets."
+      },
+      {
+        "type": "concept",
+        "heading": "Reading MTEB Without Being Fooled By It",
+        "body": "The Massive Text Embedding Benchmark (MTEB) ranks models across retrieval, clustering, classification, and more. Use it as a *shortlist generator*, not an oracle. Three cautions. First, the retrieval sub-scores matter for RAG, not the headline average that mixes in unrelated tasks. Second, leaderboard-toppers are sometimes huge models with high latency and cost that you would never deploy at scale. Third, MTEB datasets are public and general; your private, jargon-heavy domain may rank models differently. The right workflow: filter MTEB to the retrieval task and your language, take the top few that fit your latency/cost envelope, then *re-rank them on your own labeled queries*. Public benchmarks narrow the field; your eval set picks the winner.",
+        "keyPoint": "Treat MTEB as a shortlist filtered to retrieval + your language, then decide with your own domain eval set."
+      },
+      {
+        "type": "concept",
+        "heading": "Dimensions, Cost, and Domain Fit",
+        "body": "Embedding **dimension** sets the storage and search cost: a 3,072-dim vector costs ~4x the memory and HNSW compute of a 768-dim vector for, often, a small recall gain. **Cost** has two parts — the per-token price to embed your corpus once (and every query forever) and the standing infrastructure to store and search the vectors. **Domain fit** is whether the model's training distribution covers your vocabulary; a general model may collapse 'put' and 'call' (options trading) or two distinct gene names into near-identical vectors. For specialized domains, a smaller model fine-tuned or chosen for the domain can beat a larger general one. The decision is multi-objective: do not optimize recall alone while ignoring the per-query latency and dollar cost you will pay millions of times.",
+        "keyPoint": "Embedding choice is multi-objective: balance recall against dimension-driven storage/latency cost and domain vocabulary fit."
+      },
+      {
+        "type": "code-example",
+        "heading": "Matryoshka / Truncated Embeddings: One Model, Many Budgets",
+        "language": "python",
+        "code": "import numpy as np\nfrom openai import OpenAI  # works identically against Azure OpenAI endpoints\n\nclient = OpenAI()\n\ndef embed(text: str, dim: int) -> np.ndarray:\n    # Matryoshka Representation Learning packs coarse->fine info front-to-back,\n    # so you can request a shorter vector and renormalize without a new model.\n    resp = client.embeddings.create(\n        model=\"text-embedding-3-large\",  # supports the `dimensions` param\n        input=text,\n        dimensions=dim,                  # 3072 (full) down to 256, etc.\n    )\n    v = np.array(resp.data[0].embedding, dtype=np.float32)\n    return v / np.linalg.norm(v)         # cosine-ready unit vector\n\nquery = \"What is the idle session timeout?\"\nfull = embed(query, 3072)   # max recall, max storage\nsmall = embed(query, 256)   # ~12x smaller, slight recall loss\n\nprint(full.shape, small.shape)            # (3072,) (256,)\nprint(\"first 4 dims align:\", np.allclose(full[:4], small[:4], atol=1e-2))\n# A common pattern: store 256-dim for a fast first pass, 3072-dim for re-scoring.",
+        "annotations": [
+          { "line": 11, "note": "The `dimensions` parameter truncates a Matryoshka-trained embedding; the leading dimensions carry the most information." },
+          { "line": 14, "note": "Always L2-normalize so cosine similarity reduces to a dot product and is comparable across vectors." },
+          { "line": 23, "note": "Two-pass retrieval: cheap low-dim ANN search for candidates, then high-dim rescoring for the finalists — recall near full, cost near small." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "The Matryoshka Trade-off in Practice",
+        "body": "Matryoshka Representation Learning trains a single model so that any leading prefix of the vector is itself a usable embedding — like nested dolls, each smaller vector is a coarser but valid view. This gives you a *recall-for-storage dial* without re-embedding. The classic deployment is **adaptive retrieval**: index a short (e.g., 256-dim) vector for a fast, cheap approximate-nearest-neighbor first pass over the whole corpus, then re-score the top candidates with the full-length vector for precision. You get most of the full-dimension recall at a fraction of the index size and query latency. The trade-off is real but graceful: shorter vectors lose a few points of recall on hard, fine-grained distinctions, so validate the chosen dimension against your eval set rather than assuming 256 is free.",
+        "keyPoint": "Matryoshka embeddings expose a recall-vs-storage dial; use short vectors for a cheap first pass and full vectors to rescore finalists."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Changing the embedding model (or dimension) without re-embedding the whole corpus. Query and document vectors must come from the *same* model and dimension, or similarity scores are meaningless. A model swap is a full re-index."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Cache query embeddings. In production a surprising fraction of queries repeat or near-repeat; an embedding cache keyed on normalized query text cuts both latency and the per-query embedding bill with zero quality loss."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Embeddings are the lens for the whole pipeline; choose deliberately, not by tutorial default.",
+          "Use MTEB's retrieval slice to shortlist, then pick the winner on your own domain eval set.",
+          "Embedding choice is multi-objective: recall vs. dimension-driven cost vs. domain vocabulary fit.",
+          "Matryoshka/truncated embeddings give a recall-for-storage dial — short vectors for first-pass ANN, full vectors to rescore."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "22 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["MTEB", "embedding dimension", "domain fit", "Matryoshka embeddings", "adaptive retrieval", "embedding cache"],
+    "nextLesson": "les-02-04"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-03-04",
+  "title": "Query Transformation: Rewriting, HyDE, and Multi-Query",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Every technique so far assumed the user's query is a good search key. It often is not. Users type 'it broke again' after three turns of context, or ask one question that secretly contains three, or phrase things nothing like the documents that answer them. Query transformation fixes the input *before* retrieval — rewriting, expanding, or even hallucinating an ideal document — so the retriever finally has something good to match against. It is the cheapest large recall gain available."
+      },
+      {
+        "type": "concept",
+        "heading": "Three Transformations and the Problems They Solve",
+        "body": "**Query rewriting** uses an LLM to turn a context-dependent or vague query into a standalone, retrieval-ready one ('it broke again' + history → 'transaction TX-4096 timeout recurring after retry'). It is essential for multi-turn agents where the latest message is meaningless alone. **HyDE (Hypothetical Document Embeddings)** asks the LLM to *write a fake answer* to the query, then embeds that hypothetical document instead of the question — because a plausible answer lives closer in embedding space to the real answer than the terse question does. It shines on short or jargon-mismatched queries. **Multi-query expansion** generates several paraphrases or sub-questions, retrieves for each, and unions (then re-ranks or RRF-fuses) the results, raising recall for ambiguous or multi-faceted questions. Each trades extra LLM latency and tokens for better-matching retrieval.",
+        "keyPoint": "Rewriting makes vague queries standalone; HyDE embeds a hypothetical answer; multi-query unions paraphrases — all improve the retriever's input.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TD\n    Q[Raw user query] --> T{Transformation}\n    T -->|Rewrite| RW[Standalone query]\n    T -->|HyDE| HY[LLM writes fake answer\\n→ embed the answer]\n    T -->|Multi-query| MQ[Generate N paraphrases/sub-questions]\n    RW --> RET[Retriever]\n    HY --> RET\n    MQ --> RET\n    RET --> FUSE[RRF / dedupe + re-rank]\n    FUSE --> CTX[Context]\n    style T fill:#1e3a5f,color:#fff\n    style FUSE fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "HyDE and Multi-Query with LangChain",
+        "language": "python",
+        "code": "from langchain_openai import AzureChatOpenAI\nfrom langchain_core.prompts import ChatPromptTemplate\nfrom langchain_core.output_parsers import StrOutputParser\n\nllm = AzureChatOpenAI(azure_deployment=\"gpt-4o-mini\", temperature=0)\n\n# --- HyDE: generate a hypothetical answer, then embed IT for retrieval ---\nhyde_prompt = ChatPromptTemplate.from_template(\n    \"Write a concise, factual paragraph that would answer this question, \"\n    \"as if quoting an internal manual. Do not hedge.\\nQuestion: {q}\"\n)\nhyde_chain = hyde_prompt | llm | StrOutputParser()\n\ndef hyde_retrieve(query: str, retriever) -> list:\n    hypothetical = hyde_chain.invoke({\"q\": query})\n    # Embed the hypothetical doc instead of the raw query.\n    return retriever.invoke(hypothetical)\n\n# --- Multi-query: expand into paraphrases, retrieve each, fuse with RRF ---\nexpand_prompt = ChatPromptTemplate.from_template(\n    \"Generate 3 diverse search queries, one per line, for: {q}\"\n)\nexpand_chain = expand_prompt | llm | StrOutputParser()\n\ndef multi_query_retrieve(query: str, retriever) -> list:\n    variants = [query] + expand_chain.invoke({\"q\": query}).splitlines()\n    ranked_lists = [[d.metadata[\"id\"] for d in retriever.invoke(v)]\n                    for v in variants if v.strip()]\n    return rrf(ranked_lists)  # reuse the RRF from lesson 03-01\n\nprint(multi_query_retrieve(\"session timeout\", my_retriever)[:3])",
+        "annotations": [
+          { "line": 15, "note": "HyDE embeds the LLM's hypothetical answer; a plausible answer sits nearer the real answer in vector space than the bare question." },
+          { "line": 26, "note": "Multi-query unions retrieval across paraphrases, then RRF-fuses — recall rises for ambiguous or compound questions." },
+          { "line": 27, "note": "Reusing the RRF helper keeps fusion consistent across hybrid search and multi-query expansion." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Measuring the Precision/Recall Trade-off",
+        "body": "Query transformation is not free lunch — it can *hurt*. HyDE can hallucinate a hypothetical document that drags retrieval toward a wrong neighborhood, lowering precision. Multi-query raises recall but pulls in more distractors, increasing the burden on your re-ranker and token budget. Rewriting can subtly change the user's intent. The discipline, as always, is *measure*: with the eval tooling from Module 8, compute context recall and context precision *with and without* each transformation on a held-out query set. Often the answer is conditional — apply HyDE only to short queries, multi-query only when the router detects ambiguity — rather than always-on. Pair every transformation with a re-ranker so the extra recall is filtered back to high precision before it reaches the model.",
+        "keyPoint": "Transformations trade recall for precision and add latency; gate them by query type and validate with context precision/recall metrics."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Stacking every transformation on every query. HyDE + multi-query + max top-k multiplies LLM calls and distractors, raising cost and latency while sometimes *lowering* answer accuracy. Apply transformations selectively, measured against your eval set."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: In agentic systems, query rewriting is non-negotiable. Before any retrieval, condense the conversation into a single self-contained query; otherwise the retriever matches on the last (often pronoun-laden) message and returns garbage. This connects directly to Module 5's agentic retrieval."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Query transformation fixes a bad search key before retrieval — the cheapest large recall gain available.",
+          "Rewriting makes queries standalone, HyDE embeds a hypothetical answer, multi-query unions paraphrases.",
+          "All three trade recall for precision and add latency; gate them by query type instead of always-on.",
+          "Always pair transformations with a re-ranker and validate with context precision/recall on a held-out set."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "24 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["query rewriting", "HyDE", "multi-query expansion", "query transformation trade-offs"],
+    "nextLesson": "les-04-01"
+  }
+}

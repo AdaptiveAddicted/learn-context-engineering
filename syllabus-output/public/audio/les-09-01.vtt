@@ -1,0 +1,164 @@
+1
+00:00:00,100 --> 00:00:08,737
+The moment your pipeline has more than one stage, the model's output stops being prose for a human and becomes data for another component.
+
+2
+00:00:08,687 --> 00:00:15,300
+A retriever-grader returns a boolean, an extractor returns entities, a router returns a route.
+
+3
+00:00:15,300 --> 00:00:22,787
+If those outputs arrive as free text you must parse with brittle regex and pray the model used the format you asked for.
+
+4
+00:00:22,787 --> 00:00:34,262
+Structured outputs end the prayer: you declare a schema and the model is constrained to produce valid, parseable data — the foundation that lets context flow reliably between stages.
+
+5
+00:00:34,262 --> 00:00:37,875
+Why Structure Is a Context-Engineering Concern.
+
+6
+00:00:37,875 --> 00:00:44,650
+In a multi-component context pipeline, each stage's output is the next stage's input context.
+
+7
+00:00:44,650 --> 00:00:55,687
+If stage outputs are unreliable — a missing field, prose where you expected JSON, a hallucinated enum value — the error propagates and corrupts everything downstream.
+
+8
+00:00:55,687 --> 00:01:05,387
+Schema-constrained generation makes the output a typed contract: define the shape (a JSON Schema or a Pydantic model) and the model must conform.
+
+9
+00:01:05,387 --> 00:01:07,675
+This buys three things.
+
+10
+00:01:07,675 --> 00:01:14,287
+Reliability: no parse failures, no defensive try/except around json.loads.
+
+11
+00:01:14,287 --> 00:01:23,237
+Composability: stages connect like typed functions, which is exactly the typed-contract idea of lesson 09-04.
+
+12
+00:01:23,237 --> 00:01:28,850
+Testability: a typed output can be validated and asserted in your eval suite.
+
+13
+00:01:28,850 --> 00:01:36,037
+Structured output is not a convenience feature; it is what makes a pipeline a program rather than a fragile prompt chain.
+
+14
+00:01:36,037 --> 00:01:37,687
+Key point.
+
+15
+00:01:37,687 --> 00:01:47,550
+In multi-stage pipelines each output is the next stage's input — schema-constrained generation makes those handoffs reliable, composable, and testable.
+
+16
+00:01:47,550 --> 00:01:51,950
+Here is a code example: Three Approaches to Structured Outputs.
+
+17
+00:01:51,950 --> 00:02:01,825
+response_format with a Pydantic model makes Azure OpenAI guarantee schema-valid output — no parsing, no retries for malformed JSON.
+
+18
+00:02:01,825 --> 00:02:11,162
+with_structured_output abstracts the mechanism so you can swap models; LangChain picks tool-calling or JSON mode under the hood.
+
+19
+00:02:11,162 --> 00:02:22,475
+For open source software (OSS) models lacking native support, constrained decoding (Outlines/guidance) enforces the schema at the token level during generation.
+
+20
+00:02:22,475 --> 00:02:25,512
+Comparing Approaches Across Providers.
+
+21
+00:02:25,512 --> 00:02:30,762
+The mechanism varies by model, and knowing the spectrum lets you pick deliberately.
+
+22
+00:02:30,762 --> 00:02:46,137
+Native structured outputs (OpenAI/Azure OpenAI response_format, and similar on other frontier A P Is) constrain generation server-side to your JSON Schema with near-perfect reliability — the best option when available.
+
+23
+00:02:46,137 --> 00:02:55,950
+Tool/function-calling can emulate structure by defining a function whose parameters are your schema, widely supported and the fallback many frameworks use.
+
+24
+00:02:55,950 --> 00:03:13,275
+Constrained decoding (Outlines, guidance, llama.cpp grammars) enforces a schema at the token level during generation and is the answer for self-hosted OSS models with no structured-output A P I — it cannot produce invalid output because illegal tokens are masked.
+
+25
+00:03:13,275 --> 00:03:24,037
+The trade-offs: native is easiest and most reliable but provider-locked; constrained decoding is the most portable and works offline but requires control of the inference stack.
+
+26
+00:03:24,037 --> 00:03:35,500
+For a balanced OSS-plus-Microsoft framework, abstract behind a single interface (as with_structured_output does) so the mechanism is swappable per model.
+
+27
+00:03:35,500 --> 00:03:37,150
+Key point.
+
+28
+00:03:37,150 --> 00:03:48,362
+Native response_format (best when available), tool-calling (broad fallback), or constrained decoding (portable, for OSS) — abstract behind one interface.
+
+29
+00:03:48,362 --> 00:03:49,712
+Tip.
+
+30
+00:03:49,712 --> 00:03:53,587
+Pro Tip: Put descriptions on every schema field.
+
+31
+00:03:53,587 --> 00:04:04,987
+The field name and its description are prompt context the model reads to fill the value correctly — a well-described schema is itself a form of high-signal context engineering (Module 1).
+
+32
+00:04:04,987 --> 00:04:06,950
+Important warning.
+
+33
+00:04:06,950 --> 00:04:13,325
+Common Mistake: Assuming structured output guarantees correct values, not just valid ones.
+
+34
+00:04:13,325 --> 00:04:18,462
+The model can return schema-valid nonsense (a confidently wrong route).
+
+35
+00:04:18,462 --> 00:04:26,012
+Structure removes parse errors, not reasoning errors — you still validate semantics with evals (Module 8).
+
+36
+00:04:26,012 --> 00:04:28,937
+Let us recap the key takeaways.
+
+37
+00:04:28,937 --> 00:04:37,500
+1. In multi-stage pipelines, each output is the next stage's context — structure makes handoffs reliable and composable.
+
+38
+00:04:37,500 --> 00:04:41,762
+2. Use native response_format when available,
+
+39
+00:04:41,932 --> 00:04:47,319
+tool-calling as a broad fallback, and constrained decoding for OSS models.
+
+40
+00:04:47,269 --> 00:04:54,344
+3. Constrained decoding cannot emit invalid output because illegal tokens are masked at decode time.
+
+41
+00:04:54,344 --> 00:05:03,432
+4. Structure guarantees valid shape, not correct content — field descriptions guide the model, and evals still verify semantics.
+

@@ -1,0 +1,168 @@
+1
+00:00:00,100 --> 00:00:09,587
+Microsoft 365 Copilot is the largest context-engineering system most people interact with daily, and it is a masterclass in grounding.
+
+2
+00:00:09,537 --> 00:00:19,987
+It does not 'know' your company — it grounds every answer in your emails, documents, chats, and org structure at query time, scoped ruthlessly by your permissions.
+
+3
+00:00:19,987 --> 00:00:31,850
+Studying how Copilot assembles context from the Microsoft Graph is the closest thing to a reference design for enterprise grounding, and the patterns translate directly into the framework you will build.
+
+4
+00:00:31,850 --> 00:00:35,737
+Grounding on User, Org, and Graph Context.
+
+5
+00:00:35,737 --> 00:00:46,962
+Copilot's core loop is retrieval-augmented grounding over the Microsoft Graph — the unified A P I across Outlook, SharePoint, OneDrive, Teams, and the org directory.
+
+6
+00:00:46,962 --> 00:01:03,587
+When you ask a question, Copilot reformulates it, retrieves relevant content you have access to from the Graph (using a semantic + keyword index conceptually like Module 3's hybrid search), and assembles that into the model's context alongside the conversation.
+
+7
+00:01:03,587 --> 00:01:19,625
+Three layers of context combine: user context (your recent files, emails, meetings, and stated preferences), organizational context (shared documents, the people graph, who-works-on-what), and conversational context (the current chat).
+
+8
+00:01:19,625 --> 00:01:32,312
+The model then answers grounded in real, current, permissioned data rather than its parametric memory — which is why Copilot can cite your actual documents and why it refuses to surface content you cannot see.
+
+9
+00:01:32,312 --> 00:01:33,962
+Key point.
+
+10
+00:01:33,962 --> 00:01:43,100
+Copilot grounds answers by retrieving permissioned user, organizational, and conversational context from the Microsoft Graph at query time.
+
+11
+00:01:43,100 --> 00:01:47,375
+There is a diagram here illustrating how these components relate.
+
+12
+00:01:47,375 --> 00:01:50,937
+Permission-Scoped Retrieval Is the Defining Constraint.
+
+13
+00:01:50,937 --> 00:02:05,275
+The non-negotiable rule in Copilot's design is honor the access model: retrieval is trimmed to exactly what the requesting user is permitted to see, enforced by the same Azure AD/Entra permissions as the underlying apps.
+
+14
+00:02:05,275 --> 00:02:10,737
+A document you cannot open cannot enter your Copilot context, full stop.
+
+15
+00:02:10,737 --> 00:02:26,950
+This 'security trimming' (the Azure AI Search feature from Module 3, applied at enterprise scale) is what makes grounding safe — without it, a grounded assistant becomes a data-exfiltration engine that happily summarizes files the user was never allowed to read.
+
+16
+00:02:26,950 --> 00:02:33,637
+The lesson for your own framework is stark: access control is part of retrieval, not a layer above it.
+
+17
+00:02:33,637 --> 00:02:44,962
+You must filter candidates by the caller's permissions before they reach the context window, because anything in the window can be surfaced to the user (and is an injection surface, Module 10).
+
+18
+00:02:44,962 --> 00:02:46,612
+Key point.
+
+19
+00:02:46,612 --> 00:02:54,687
+Copilot trims retrieval to the user's permissions before assembly — access control is part of retrieval, not a layer on top.
+
+20
+00:02:54,687 --> 00:02:58,412
+Translating Copilot Patterns Into Your Framework.
+
+21
+00:02:58,412 --> 00:03:04,225
+Several Copilot patterns generalize directly to the framework you build in Module 11.
+
+22
+00:03:04,225 --> 00:03:12,687
+Query-time grounding over a permissioned index: never rely on the model's training; retrieve current, authorized data per request.
+
+23
+00:03:12,687 --> 00:03:22,237
+Layered context assembly: combine user-specific, shared, and conversational sources with explicit priorities (Module 6's budgeting).
+
+24
+00:03:22,237 --> 00:03:30,100
+Citations as a first-class output: ground every claim in a retrievable source so answers are verifiable and trustworthy.
+
+25
+00:03:30,100 --> 00:03:40,000
+Memory with consent and scope: durable user context exists, but it is scoped, permissioned, and governed (Module 7.3, Module 10).
+
+26
+00:03:40,000 --> 00:03:45,150
+Semantic + keyword hybrid retrieval as the substrate (Module 3).
+
+27
+00:03:45,150 --> 00:03:56,900
+You do not need Microsoft's scale to apply these; they are the design principles of any trustworthy enterprise grounding system, and Copilot is simply the most visible existence proof that they work.
+
+28
+00:03:56,900 --> 00:03:58,550
+Key point.
+
+29
+00:03:58,550 --> 00:04:07,637
+Generalize Copilot's playbook: permissioned query-time grounding, layered assembly, mandatory citations, and scoped, governed memory.
+
+30
+00:04:07,637 --> 00:04:09,462
+Interview tip.
+
+31
+00:04:09,462 --> 00:04:17,337
+Interview Tip: Asked how Copilot 'remembers your company', avoid saying it is fine-tuned on company data — it is not.
+
+32
+00:04:17,337 --> 00:04:23,387
+Explain query-time grounding over the permission-trimmed Microsoft Graph, with citations.
+
+33
+00:04:23,387 --> 00:04:29,812
+Emphasizing that access control happens inside retrieval shows you understand the security core of
+
+34
+00:04:29,980 --> 00:04:34,255
+enterprise retrieval augmented generation (RAG).
+
+35
+00:04:34,205 --> 00:04:35,642
+Note.
+
+36
+00:04:35,642 --> 00:04:46,892
+Note: Copilot also illustrates the cost of grounding done right — reformulation, permissioned retrieval, ranking, and citation all add latency and compute per query.
+
+37
+00:04:46,892 --> 00:04:54,542
+The reliability and safety are worth it, which is the same trade-off you will weigh when hardening your own framework in Module 11.
+
+38
+00:04:54,542 --> 00:04:57,467
+Let us recap the key takeaways.
+
+39
+00:04:57,467 --> 00:05:06,630
+1. M365 Copilot grounds answers via query-time retrieval over the permissioned Microsoft Graph, not parametric memory.
+
+40
+00:05:06,630 --> 00:05:14,305
+2. It layers user, organizational, and conversational context and cites real sources for verifiability.
+
+41
+00:05:14,305 --> 00:05:21,805
+3. Security trimming makes grounding safe — access control is part of retrieval, executed before assembly.
+
+42
+00:05:21,805 --> 00:05:30,030
+4. Generalize the patterns: permissioned grounding, layered assembly, mandatory citations, and scoped governed memory.
+

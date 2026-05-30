@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-05-03",
+  "title": "Agentic RAG with LangGraph",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Static RAG retrieves once and hopes for the best. Agentic RAG makes retrieval a *decision*: should I retrieve at all? Did what I got actually answer the question? Should I re-query with better terms before I dare respond? Encoding that loop as an explicit state machine — not a tangle of if-statements — is what LangGraph is for. In this lesson you build an agent that decides when to retrieve, grades its own evidence, and self-corrects before answering."
+      },
+      {
+        "type": "concept",
+        "heading": "Retrieval as a Graph of Decisions",
+        "body": "LangGraph models an agent as a **state graph**: nodes are functions that read and update a shared state, edges (including *conditional* edges) decide what runs next. For agentic RAG the canonical shape is: a node decides whether retrieval is needed; if so, a retrieve node runs; a *grade* node judges whether the retrieved documents are relevant and sufficient; a conditional edge then routes to either rewrite-and-retry, generate, or give up. This 'corrective RAG' pattern (and its self-reflective cousins) turns the implicit hope of static RAG into explicit, inspectable control flow. Because state is shared and transitions are typed, you can trace exactly why the agent looped, which is gold for the observability work in Module 8.",
+        "keyPoint": "LangGraph encodes agentic RAG as a typed state machine: decide-to-retrieve, retrieve, grade, then route to rewrite, generate, or stop.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "stateDiagram-v2\n    [*] --> Decide\n    Decide --> Retrieve: needs context\n    Decide --> Generate: model already knows\n    Retrieve --> Grade\n    Grade --> Generate: docs relevant\n    Grade --> Rewrite: docs weak/irrelevant\n    Rewrite --> Retrieve: improved query\n    Generate --> Check\n    Check --> [*]: grounded\n    Check --> Rewrite: hallucination detected"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "A Self-Correcting Retrieval Loop in LangGraph",
+        "language": "python",
+        "code": "from typing import TypedDict, Literal\nfrom langgraph.graph import StateGraph, START, END\nfrom langchain_openai import AzureChatOpenAI\nfrom pydantic import BaseModel, Field\n\nllm = AzureChatOpenAI(azure_deployment=\"gpt-4o\", temperature=0)\n\nclass State(TypedDict):\n    question: str\n    query: str\n    docs: list[str]\n    answer: str\n    tries: int\n\nclass Grade(BaseModel):\n    relevant: bool = Field(description=\"Do the docs actually answer the question?\")\n\ndef retrieve(state: State) -> State:\n    state[\"docs\"] = my_retriever.invoke(state[\"query\"])  # hybrid+rerank (Mod 3)\n    return state\n\ndef grade(state: State) -> State:\n    judge = llm.with_structured_output(Grade)\n    g = judge.invoke(f\"Q: {state['question']}\\nDOCS: {state['docs']}\\n\"\n                     \"Are these sufficient to answer?\")\n    state[\"_relevant\"] = g.relevant\n    return state\n\ndef route(state: State) -> Literal[\"generate\", \"rewrite\"]:\n    if state.get(\"_relevant\") or state[\"tries\"] >= 2:  # cap retries\n        return \"generate\"\n    return \"rewrite\"\n\ndef rewrite(state: State) -> State:\n    state[\"query\"] = llm.invoke(\n        f\"Rewrite this as a better search query: {state['question']}\").content\n    state[\"tries\"] += 1\n    return state\n\ndef generate(state: State) -> State:\n    state[\"answer\"] = llm.invoke(\n        f\"Answer ONLY from docs. If unsupported, say you don't know.\\n\"\n        f\"Q: {state['question']}\\nDOCS: {state['docs']}\").content\n    return state\n\ng = StateGraph(State)\nfor name, fn in [(\"retrieve\", retrieve), (\"grade\", grade),\n                 (\"rewrite\", rewrite), (\"generate\", generate)]:\n    g.add_node(name, fn)\ng.add_edge(START, \"retrieve\")\ng.add_edge(\"retrieve\", \"grade\")\ng.add_conditional_edges(\"grade\", route, {\"generate\": \"generate\", \"rewrite\": \"rewrite\"})\ng.add_edge(\"rewrite\", \"retrieve\")\ng.add_edge(\"generate\", END)\napp = g.compile()\n\nout = app.invoke({\"question\": \"What is the idle session timeout?\",\n                  \"query\": \"idle session timeout\", \"docs\": [], \"answer\": \"\", \"tries\": 0})\nprint(out[\"answer\"])",
+        "annotations": [
+          { "line": 30, "note": "The retry cap (tries >= 2) is essential — without a bound an agent can loop forever re-querying. Always cap agentic loops." },
+          { "line": 24, "note": "The grade node is a grounding check: an LLM judges sufficiency before generation, the core of corrective RAG." },
+          { "line": 41, "note": "The generate prompt forbids ungrounded answers ('say you don't know'), pairing self-correction with abstention." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Grounding Checks and Self-Correction",
+        "body": "Two reflective checks make agentic RAG trustworthy. A **relevance grade** (before generation) asks whether the retrieved evidence can support an answer at all; if not, the agent rewrites the query or abstains rather than confabulating from weak context. A **grounding check** (after generation) verifies the produced answer is actually entailed by the retrieved documents, catching hallucinations where the model 'filled in' missing facts; on failure it loops back to retrieve or rewrite. These checks cost extra LLM calls, so use them where correctness matters and bound the loop with a retry cap. The deeper point: agentic RAG converts retrieval from a fire-and-forget step into a *closed-loop* process with feedback — the same control-theory instinct behind the whole course's emphasis on the Observe stage.",
+        "keyPoint": "Grade relevance before generating and check grounding after; loop to rewrite/retry on failure, always under a hard retry cap."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Unbounded agentic loops. A self-correcting agent with no retry cap can spin indefinitely, burning tokens and latency on a question the corpus simply cannot answer. Always cap retries and define an explicit 'I don't know' exit."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Persist LangGraph state with a checkpointer. It gives you durable, resumable agents and a complete trace of every decision and retrieval — invaluable when you instrument the loop with the tracing tools in Module 8."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "LangGraph models agentic RAG as a typed state machine of explicit, inspectable decisions.",
+          "The canonical loop: decide-to-retrieve, retrieve, grade relevance, then route to rewrite, generate, or stop.",
+          "Relevance grading before generation and grounding checks after generation make retrieval a closed feedback loop.",
+          "Always bound the loop with a retry cap and an explicit abstention exit to prevent runaway cost."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "32 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["agentic RAG", "LangGraph state machine", "corrective RAG", "relevance grading", "grounding check", "retry capping"],
+    "nextLesson": "les-05-04"
+  }
+}

@@ -1,0 +1,140 @@
+1
+00:00:00,100 --> 00:00:15,350
+RAGAS and Phoenix are excellent for development, but enterprise deployments need evaluation and monitoring as a governed, continuous capability — runs you can schedule, results you can show an auditor, and alerts when a live pipeline starts drifting.
+
+2
+00:00:15,350 --> 00:00:29,012
+Azure AI Foundry packages built-in evaluators and online monitoring into the same platform where your models are deployed, closing the loop from development eval to production observability without stitching together five tools.
+
+3
+00:00:29,012 --> 00:00:31,262
+Built-in Evaluators.
+
+4
+00:00:31,262 --> 00:00:37,712
+Azure AI Foundry ships a library of evaluators that mirror and extend the RAGAS metrics.
+
+5
+00:00:37,712 --> 00:00:46,812
+Groundedness checks whether the response is supported by the retrieved context (the faithfulness analogue) and even offers a 'groundedness pro' mode.
+
+6
+00:00:46,812 --> 00:00:51,312
+Relevance, coherence, and fluency grade answer quality.
+
+7
+00:00:51,312 --> 00:00:57,937
+Retrieval evaluates whether retrieved chunks are relevant and well-ranked (context precision's cousin).
+
+8
+00:00:57,937 --> 00:01:13,312
+Beyond quality, Foundry adds safety evaluators — for hate/unfairness, violence, self-harm, sexual content, protected material, and indirect-attack (prompt injection) detection — which connect directly to Module 10.
+
+9
+00:01:13,312 --> 00:01:25,925
+You run these against a dataset of question/context/answer rows, exactly like RAGAS, but inside a managed service with results stored, versioned, and visualized in the Foundry portal.
+
+10
+00:01:25,925 --> 00:01:34,587
+The key advantage is integration: the evaluators, the deployed model, the data, and the monitoring all live in one governed place.
+
+11
+00:01:34,587 --> 00:01:36,237
+Key point.
+
+12
+00:01:36,237 --> 00:01:48,075
+Azure AI Foundry provides built-in quality evaluators (groundedness, relevance, retrieval) and safety evaluators (incl. indirect-attack) in one governed platform.
+
+13
+00:01:48,075 --> 00:01:53,950
+Here is a code example: Running Foundry Evaluators and Continuous Evaluation.
+
+14
+00:01:53,950 --> 00:02:03,637
+Passing azure_ai_project logs every run to Foundry, giving versioned, auditable eval history rather than ephemeral local numbers.
+
+15
+00:02:03,637 --> 00:02:13,412
+Scores are on a 1-5 scale; wire a CI gate that fails the build if groundedness falls below a chosen threshold (for example, 4.0).
+
+16
+00:02:13,412 --> 00:02:22,437
+Online/continuous evaluation samples live traffic and alerts on drift — eval becomes monitoring, not just a pre-release check.
+
+17
+00:02:22,437 --> 00:02:26,212
+Continuous Evaluation and Online Monitoring.
+
+18
+00:02:26,212 --> 00:02:43,000
+The leap from development to production is continuous evaluation: instead of running metrics once before release, Foundry can score a sample of live traffic automatically and continuously, plotting groundedness, relevance, and safety over time on a monitoring dashboard.
+
+19
+00:02:43,000 --> 00:02:55,212
+This catches the failures static eval cannot — data drift (your corpus changed), distribution shift (users started asking new question types), or a silent regression from a dependency update.
+
+20
+00:02:55,212 --> 00:03:08,775
+You set thresholds that act as SLAs ('groundedness must stay above 4.0') and alerts that fire when live scores breach them, so a degrading pipeline pages you instead of quietly serving bad answers.
+
+21
+00:03:08,775 --> 00:03:24,950
+Combined with the tracing from the last lesson (Foundry integrates with Application Insights/OpenTelemetry), you get the full Observe stage of the reference architecture: pre-release eval gates, live monitoring, alerting, and traces to diagnose any alert.
+
+22
+00:03:24,950 --> 00:03:26,600
+Key point.
+
+23
+00:03:26,600 --> 00:03:36,400
+Continuous evaluation scores live traffic against SLA thresholds with alerts, catching drift and regressions that static pre-release eval misses.
+
+24
+00:03:36,400 --> 00:03:37,750
+Tip.
+
+25
+00:03:37,750 --> 00:03:47,787
+Pro Tip: Wire a Foundry eval run into CI as a release gate — fail the deployment if groundedness or retrieval drops below threshold on your regression set.
+
+26
+00:03:47,787 --> 00:03:55,162
+This is the production version of the RAGAS diff workflow and the exact gate you implement in the capstone (Module 11).
+
+27
+00:03:55,162 --> 00:03:56,600
+Note.
+
+28
+00:03:56,600 --> 00:04:06,187
+Note: Foundry's safety evaluators (including indirect-attack/prompt-injection detection) make evaluation and security one workflow.
+
+29
+00:04:06,187 --> 00:04:15,662
+You can measure both 'is it correct?' and 'is it safe?' on the same dataset — a preview of how Module 10's defenses get verified, not just deployed.
+
+30
+00:04:15,662 --> 00:04:18,587
+Let us recap the key takeaways.
+
+31
+00:04:18,587 --> 00:04:26,162
+1. Azure AI Foundry offers built-in quality and safety evaluators in one governed, auditable platform.
+
+32
+00:04:26,162 --> 00:04:33,662
+2. Evaluation runs log to the Foundry project, giving versioned history rather than ephemeral local scores.
+
+33
+00:04:33,662 --> 00:04:38,637
+3. Continuous/online evaluation scores live traffic
+
+34
+00:04:38,788 --> 00:04:44,413
+against SLA thresholds with alerts, catching drift and silent regressions.
+
+35
+00:04:44,363 --> 00:04:51,813
+4. Gate releases on eval thresholds in CI and pair monitoring with tracing for the complete Observe stage.
+

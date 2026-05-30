@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-02-02",
+  "title": "Advanced Indexing: Parent-Document, Hierarchical, and Multi-Vector",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "There is a fundamental tension in chunking you cannot resolve by picking a better size: small chunks *retrieve* well but *read* poorly, while large chunks read well but retrieve poorly. Advanced indexing breaks the tension by decoupling the unit you *search* from the unit you *return*. You search tiny, precise fragments and return their richer parents. This single idea — index small, return big — underpins most state-of-the-art retrieval."
+      },
+      {
+        "type": "concept",
+        "heading": "Decoupling Retrieval Units from Context Units",
+        "body": "The pattern has several named forms. **Parent-document retrieval** indexes small child chunks but, on a hit, returns the larger parent chunk (or whole section) for the model to read. **Sentence-window retrieval** indexes single sentences and returns a window of N sentences around each hit. **Hierarchical (auto-merging)** indexing builds a tree of chunks; if enough sibling leaves are retrieved, it merges up to the parent node automatically. **Multi-vector** indexing stores several vectors per document — for example, embeddings of a summary, of hypothetical questions the doc answers, and of the raw text — so a query can match whichever representation is most similar. All four share one DNA: search a precise representation, deliver a complete one.",
+        "keyPoint": "Index small for precise matching, return large for complete reading — search and context units should be decoupled.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    Q[Query] --> CH[Search small child chunks]\n    CH -->|top-k child ids| MAP[Map child→parent]\n    MAP --> PAR[Fetch parent chunk/section]\n    PAR --> CTX[Assemble parent into context]\n    subgraph Index\n      P1[Parent A] --> c1[child a1]\n      P1 --> c2[child a2]\n      P2[Parent B] --> c3[child b1]\n    end\n    style CH fill:#1e3a5f,color:#fff\n    style CTX fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Parent-Document Retrieval with LlamaIndex",
+        "language": "python",
+        "code": "from llama_index.core import Document, VectorStoreIndex\nfrom llama_index.core.node_parser import HierarchicalNodeParser, get_leaf_nodes\nfrom llama_index.core.retrievers import AutoMergingRetriever\nfrom llama_index.core.storage.docstore import SimpleDocumentStore\nfrom llama_index.core import StorageContext\n\ndocs = [Document(text=open(\"handbook.md\", encoding=\"utf-8\").read())]\n\n# Build a 3-level hierarchy: big (2048) -> medium (512) -> small (128) tokens.\nparser = HierarchicalNodeParser.from_defaults(chunk_sizes=[2048, 512, 128])\nnodes = parser.get_nodes_from_documents(docs)\nleaf_nodes = get_leaf_nodes(nodes)  # only the smallest nodes are embedded\n\n# Persist every node so the retriever can walk child->parent links.\ndocstore = SimpleDocumentStore()\ndocstore.add_documents(nodes)\nstorage = StorageContext.from_defaults(docstore=docstore)\n\n# Index only the precise leaf nodes for matching.\nindex = VectorStoreIndex(leaf_nodes, storage_context=storage)\nbase_retriever = index.as_retriever(similarity_top_k=6)\n\n# Auto-merging: if enough sibling leaves hit, return the parent instead.\nretriever = AutoMergingRetriever(base_retriever, storage, verbose=True)\nresults = retriever.retrieve(\"What is the idle session timeout?\")\nfor r in results:\n    print(round(r.score, 3), r.node.get_content()[:60])\n# 0.842 Sessions expire after 15 minutes idle. To change this...  (merged parent)",
+        "annotations": [
+          { "line": 11, "note": "Only leaf nodes are embedded, so the vector store stays small and matching stays precise." },
+          { "line": 16, "note": "The docstore holds all levels; the retriever uses parent links to merge upward at query time." },
+          { "line": 23, "note": "AutoMergingRetriever returns the parent when several of its children are retrieved — coherent context without over-chunking." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "When Each Strategy Beats Naive Top-K",
+        "body": "Reach for **summary-index / multi-vector** when documents are long and heterogeneous and a single raw-text embedding washes out the topic — indexing a generated summary or hypothetical-question vector restores matchability. Reach for **sentence-window or parent-document** when answers need surrounding context (definitions, procedures, legal clauses) that a bare matching chunk omits. Reach for **hierarchical / auto-merging** when documents have natural nesting and you want the system to *dynamically* choose granularity per query. Naive top-k flat chunks remain fine for short, homogeneous FAQs. The cost of these methods is storage and indexing complexity — more vectors, a docstore, link bookkeeping — which is almost always worth it for the precision-plus-coherence payoff.",
+        "keyPoint": "Multi-vector fixes weak matchability; window/parent fixes missing context; hierarchical adapts granularity per query."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Multi-vector indexing of *hypothetical questions* (generate 3-5 questions each chunk answers, embed those) is a cheap, dramatic recall boost for FAQ-style corpora, because user queries look like questions, not like the declarative source text."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Watch the budget**: Parent-document and auto-merging can balloon the assembled context if many parents merge at once. Always pair them with the re-ranking (Module 3) and token-budgeting (Module 6) steps so a few large parents don't blow your window."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Decouple the search unit from the context unit: index small for precision, return large for coherence.",
+          "Parent-document, sentence-window, hierarchical/auto-merging, and multi-vector are the core advanced patterns.",
+          "Multi-vector (summaries, hypothetical questions) rescues matchability for long, heterogeneous documents.",
+          "These methods add storage and complexity and can inflate context — always pair them with re-ranking and budgeting."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "28 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["parent-document retrieval", "sentence-window retrieval", "hierarchical indexing", "auto-merging", "multi-vector indexing", "hypothetical questions"],
+    "nextLesson": "les-02-03"
+  }
+}

@@ -1,0 +1,253 @@
+/* ==========================================================================
+   Context Forge — Design Tokens (CSS custom properties)
+   --------------------------------------------------------------------------
+   Companion to ./theme.js. Import ONCE near the top of the app entry
+   (e.g. in main.jsx: `import './lib/design-tokens.css'`) so every component
+   can use var(--token) without importing JS. Keep values in sync with
+   theme.js.
+   ========================================================================== */
+
+:root {
+  /* ---- Core surfaces ---------------------------------------------------- */
+  --bg: #070b15;
+  --surface: #111726;
+  --surface-hover: #1a2236;
+  --surface-raised: #161d30;
+
+  /* ---- Brand / semantic ------------------------------------------------- */
+  --primary: #6366f1;
+  --primary-hover: #818cf8;
+  --accent: #22d3ee;
+  --accent-alt: #34d399;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --info: #38bdf8;
+
+  /* ---- Text ------------------------------------------------------------- */
+  --text: #e6edf6;
+  --text-secondary: #9aa7bd;
+  --text-muted: #64748b;
+
+  /* ---- Lines / code ----------------------------------------------------- */
+  --border: #1e2638;
+  --border-strong: #2a3450;
+  --code-bg: #0b1020;
+
+  /* ---- RGB triplets for alpha compositing ------------------------------- */
+  --surface-rgb: 17, 23, 38;
+  --bg-rgb: 7, 11, 21;
+  --primary-rgb: 99, 102, 241;
+  --accent-rgb: 34, 211, 238;
+  --success-rgb: 52, 211, 153;
+
+  /* ---- Gradient system -------------------------------------------------- */
+  --gradient-hero: linear-gradient(135deg, #6366f1 0%, #22d3ee 50%, #34d399 100%);
+  --gradient-hero-soft: linear-gradient(135deg, #818cf8 0%, #38bdf8 100%);
+  --gradient-surface: linear-gradient(180deg, rgba(99, 102, 241, 0.06) 0%, transparent 100%);
+  --gradient-card: linear-gradient(135deg, rgba(99, 102, 241, 0.10) 0%, rgba(34, 211, 238, 0.04) 100%);
+  --gradient-card-hover: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(34, 211, 238, 0.07) 100%);
+  --mesh-bg:
+    radial-gradient(ellipse at 18% 30%, rgba(99, 102, 241, 0.16) 0%, transparent 52%),
+    radial-gradient(ellipse at 82% 18%, rgba(34, 211, 238, 0.11) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 88%, rgba(52, 211, 153, 0.08) 0%, transparent 55%);
+
+  /* ---- Glassmorphism ---------------------------------------------------- */
+  --glass-bg: rgba(17, 23, 38, 0.72);
+  --glass-bg-solid: #111726;
+  --glass-blur: 18px;
+  --glass-border: rgba(255, 255, 255, 0.08);
+
+  /* ---- Glow ------------------------------------------------------------- */
+  --glow-primary: 0 0 24px rgba(99, 102, 241, 0.32);
+  --glow-accent: 0 0 22px rgba(34, 211, 238, 0.24);
+  --glow-success: 0 0 22px rgba(52, 211, 153, 0.26);
+
+  /* ---- Shadow scale ----------------------------------------------------- */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 16px 50px rgba(0, 0, 0, 0.50);
+
+  /* ---- Spacing scale (0.5rem base) -------------------------------------- */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+  --space-4xl: 6rem;
+
+  /* ---- Radii ------------------------------------------------------------ */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+
+  /* ---- Typography ------------------------------------------------------- */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --body-line-height: 1.75;
+  --body-font-size: 1.0625rem;
+  --measure: 68ch;
+
+  /* type scale */
+  --fs-hero: 3rem;
+  --fs-h1: 2.25rem;
+  --fs-h2: 1.75rem;
+  --fs-h3: 1.375rem;
+  --fs-h4: 1.125rem;
+  --fs-body: 1.0625rem;
+  --fs-small: 0.9375rem;
+  --fs-caption: 0.8125rem;
+  --fs-code: 0.9375rem;
+
+  /* ---- Layout ----------------------------------------------------------- */
+  --sidebar-width: 288px;
+  --sidebar-margin: 12px;
+  --sidebar-radius: 18px;
+  --content-max: 760px;
+  --content-pad-x: 32px;
+  --topbar-height: 64px;
+
+  /* ---- Audio player ----------------------------------------------------- */
+  --audio-mini-height: 64px;
+  --audio-mini-height-mobile: 72px;
+  --audio-seek-height: 8px;
+  --audio-mini-progress-height: 2px;
+
+  /* ---- Motion ----------------------------------------------------------- */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+
+  /* ---- Focus ------------------------------------------------------------ */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--primary);
+}
+
+/* ==========================================================================
+   Base background layers — mesh gradient + subtle noise grain
+   ========================================================================== */
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--mesh-bg);
+  pointer-events: none;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  opacity: 0.015;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
+
+/* Ensure app content sits above the decorative layers */
+#root {
+  position: relative;
+  z-index: 2;
+}
+
+/* ==========================================================================
+   Utility classes
+   ========================================================================== */
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+}
+
+/* Solid fallback when backdrop-filter is unsupported (preserves contrast) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-bg-solid);
+  }
+}
+
+.gradient-text {
+  background: var(--gradient-hero);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.glow-primary { box-shadow: var(--glow-primary); }
+.glow-accent { box-shadow: var(--glow-accent); }
+
+.measure { max-width: var(--measure); }
+
+/* Content padding when the audio mini-player is visible */
+.content-area--audio-active { padding-bottom: 80px; }
+
+@media (max-width: 767px) {
+  .content-area--audio-active { padding-bottom: 88px; }
+}
+
+/* ==========================================================================
+   Focus visibility (WCAG 2.1 AA — 2.4.7)
+   ========================================================================== */
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+}
+
+.skip-link:focus {
+  left: var(--space-md);
+  top: var(--space-md);
+}
+
+/* ==========================================================================
+   Reduced motion — WCAG 2.1 AA (2.3.3)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  body::before { background: none; }
+}

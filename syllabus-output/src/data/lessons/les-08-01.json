@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-08-01",
+  "title": "Evaluating Context Pipelines with RAGAS",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Every optimization in this course — better chunking, hybrid retrieval, re-ranking, compression — is a guess until you can measure it. 'The answers seem better' is not engineering; it is vibes. RAGAS turns the fuzzy question 'is my RAG good?' into four sharp, automatable numbers that pinpoint *where* it is good or bad: is the retrieval finding the right context, and is the model faithfully using it? Without this measurement foundation, the program optimization in Module 9 has no metric to optimize against."
+      },
+      {
+        "type": "concept",
+        "heading": "The Four Core RAGAS Metrics",
+        "body": "RAGAS decomposes RAG quality along the two halves of the pipeline — retrieval and generation. **Faithfulness** asks: is every claim in the answer supported by the retrieved context? It catches hallucination (low faithfulness = the model invented things). **Answer relevance** asks: does the answer actually address the question, without padding or drift? **Context precision** asks: of the chunks you retrieved, how many are actually relevant, and are the relevant ones ranked high? It measures retrieval *signal-to-noise* and re-ranking quality (Module 3). **Context recall** asks: did retrieval fetch *all* the information needed to answer? It measures whether your retriever is missing things (requires a reference answer or ground-truth context). Faithfulness and answer relevance grade the *generation*; context precision and recall grade the *retrieval* — together they localize failures.",
+        "keyPoint": "RAGAS measures four things: faithfulness and answer relevance (generation), context precision and context recall (retrieval).",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    Q[Question] --> RET[Retrieval]\n    RET -->|context precision\\n+ context recall| GEN[Generation]\n    GEN -->|faithfulness\\n+ answer relevance| A[Answer]\n    subgraph diag[What each metric localizes]\n      P1[Low precision → retriever noisy / weak reranker]\n      P2[Low recall → retriever missing chunks]\n      P3[Low faithfulness → model hallucinating]\n      P4[Low answer relevance → off-topic generation]\n    end\n    style RET fill:#1e3a5f,color:#fff\n    style GEN fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Computing RAGAS Metrics on an Eval Set",
+        "language": "python",
+        "code": "from datasets import Dataset\nfrom ragas import evaluate\nfrom ragas.metrics import (\n    faithfulness, answer_relevancy, context_precision, context_recall)\nfrom ragas.llms import LangchainLLMWrapper\nfrom ragas.embeddings import LangchainEmbeddingsWrapper\nfrom langchain_openai import AzureChatOpenAI, AzureOpenAIEmbeddings\n\n# Each row: the question, your pipeline's answer + retrieved contexts,\n# and a ground-truth reference (needed for context_recall).\neval_data = Dataset.from_dict({\n    \"question\": [\"What is the idle session timeout?\"],\n    \"answer\":   [\"Sessions expire after 15 minutes of inactivity.\"],\n    \"contexts\": [[\"Sessions expire after 15 minutes idle.\",\n                  \"The cafeteria opens at noon.\"]],\n    \"ground_truth\": [\"Idle sessions expire after 15 minutes.\"],\n})\n\n# RAGAS uses an LLM judge + embeddings; point them at Azure OpenAI.\njudge = LangchainLLMWrapper(AzureChatOpenAI(azure_deployment=\"gpt-4o\", temperature=0))\nembs  = LangchainEmbeddingsWrapper(AzureOpenAIEmbeddings(\n    azure_deployment=\"text-embedding-3-large\"))\n\nresult = evaluate(\n    eval_data,\n    metrics=[faithfulness, answer_relevancy, context_precision, context_recall],\n    llm=judge, embeddings=embs,\n)\nprint(result)\n# {'faithfulness': 1.00, 'answer_relevancy': 0.96,\n#  'context_precision': 0.50, 'answer/context_recall': 1.00}\n# Diagnosis: precision 0.50 -> the cafeteria chunk is noise; tighten retrieval/reranking.",
+        "annotations": [
+          { "line": 14, "note": "The irrelevant 'cafeteria' context is what drives context_precision down to 0.50 — the metric literally points at your retrieval noise." },
+          { "line": 19, "note": "RAGAS metrics are LLM-as-judge: choose a strong, deterministic (temperature 0) judge model for stable, reproducible scores." },
+          { "line": 24, "note": "context_recall needs ground_truth; the other three can run reference-free, which matters for production monitoring without labels." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Building a Regression Eval Set",
+        "body": "A single score is a snapshot; the real value is a **regression eval set** — a curated collection of representative questions with known good contexts and reference answers that you re-run on every pipeline change. Build it from real user queries (including the hard ones that failed), cover each query class you care about (factoid, multi-hop, global, edge cases), and keep it version-controlled. Now every change — a new embedding model, a different chunk size, an added re-ranker — produces a *diff* in metrics, so you catch regressions before they ship: 'switching to the cheaper embedder dropped context recall from 0.92 to 0.78 — reject.' This is the same discipline as a unit-test suite, applied to a probabilistic system. It is also the literal prerequisite for Module 9: DSPy optimizers need a metric and an eval set to optimize against, and this is where you create them.",
+        "keyPoint": "A version-controlled regression eval set turns every pipeline change into a measurable metric diff, catching regressions before they ship."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Trusting LLM-as-judge metrics blindly. Judges have biases and variance. Use temperature 0, spot-check scores against human judgment on a sample, and watch *trends and diffs* rather than treating an absolute 0.87 as ground truth. The metric is a compass, not a GPS."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: When a metric drops, read which component it grades. Low context recall/precision → fix retrieval (Modules 2-3). Low faithfulness → tighten grounding prompts or add a grounding check (Module 5). The four metrics are a fault-localization map, not just a scoreboard."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "RAGAS measures faithfulness and answer relevance (generation) plus context precision and recall (retrieval).",
+          "The four metrics localize failures: precision/recall point at retrieval, faithfulness/relevance point at generation.",
+          "A version-controlled regression eval set turns every change into a metric diff that catches regressions early.",
+          "Treat LLM-as-judge scores as a compass — use temperature 0, watch trends, and spot-check against humans."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "28 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["RAGAS", "faithfulness", "answer relevance", "context precision", "context recall", "regression eval set", "LLM-as-judge"],
+    "nextLesson": "les-08-02"
+  }
+}

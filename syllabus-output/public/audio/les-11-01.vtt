@@ -1,0 +1,200 @@
+1
+00:00:00,100 --> 00:00:02,437
+Everything converges here.
+
+2
+00:00:02,387 --> 00:00:13,012
+Over ten modules you built the pieces — chunking, hybrid retrieval, GraphRAG, compression, memory, evaluation, security — as separate techniques.
+
+3
+00:00:13,012 --> 00:00:23,250
+The capstone fuses them into one coherent, production-grade framework: a system with clean interfaces where any piece can be swapped, observed, and secured.
+
+4
+00:00:23,250 --> 00:00:30,112
+This first lesson is the most important architectural decision of the whole project: defining the interfaces.
+
+5
+00:00:30,112 --> 00:00:38,050
+Get the contracts right and the rest of the build is filling in implementations; get them wrong and you are back to a brittle prompt chain.
+
+6
+00:00:38,050 --> 00:00:49,462
+We design pluggable boundaries for ingestion, retrieval, compression, memory, and assembly, and justify every open source software (OSS)-versus-Microsoft choice.
+
+7
+00:00:49,462 --> 00:00:52,587
+Pluggable Interfaces for Every Stage.
+
+8
+00:00:52,587 --> 00:01:01,237
+A reference framework is defined by its seams, and from lesson 09-04 you know each seam should be a typed contract.
+
+9
+00:01:01,237 --> 00:01:08,087
+The architecture is a pipeline of five pluggable stages, each a Protocol with a typed input and output.
+
+10
+00:01:08,087 --> 00:01:16,275
+Ingestion (Ingestor): documents in, redacted+chunked+embedded records out (Modules 2, 10.3).
+
+11
+00:01:16,275 --> 00:01:26,950
+Retrieval (Retriever): a query in, a ranked RetrievalResult out — behind this one interface hides vector, hybrid, and graph retrieval (Modules 3, 4).
+
+12
+00:01:26,950 --> 00:01:34,162
+Compression (Compressor): a RetrievalResult and a token budget in, a CompressedContext out (Module 6).
+
+13
+00:01:34,162 --> 00:01:41,925
+Memory (MemoryStore): read/write of short- and long-term context keyed by session/user (Module 7).
+
+14
+00:01:41,925 --> 00:01:51,412
+Assembly (Assembler): query + retrieved + compressed + memory in, a final budget-bounded AssembledPrompt out (Modules 1, 6).
+
+15
+00:01:51,412 --> 00:01:58,500
+The discipline: stages communicate only through these contracts, never by reaching into each other's internals.
+
+16
+00:01:58,500 --> 00:02:13,537
+That single rule delivers substitutability (swap a retriever implementation freely), testability (unit-test each stage with fabricated inputs), and observability (wrap each interface with a trace span from Module 8.2).
+
+17
+00:02:13,537 --> 00:02:19,275
+The framework is the set of interfaces; implementations are interchangeable details.
+
+18
+00:02:19,275 --> 00:02:20,925
+Key point.
+
+19
+00:02:20,925 --> 00:02:30,987
+The framework is five typed, pluggable Protocols — Ingestor, Retriever, Compressor, MemoryStore, Assembler — that communicate only through contracts.
+
+20
+00:02:30,987 --> 00:02:35,262
+There is a diagram here illustrating how these components relate.
+
+21
+00:02:35,262 --> 00:02:39,687
+Here is a code example: The Framework's Interface Contracts.
+
+22
+00:02:39,687 --> 00:02:49,987
+acl_groups travels with every Chunk so access control (Module 10.3) is enforceable at retrieval, baked into the contract not bolted on.
+
+23
+00:02:49,987 --> 00:02:59,750
+The token-budget invariant is encoded in the type — an over-budget context is a validation error, unifying Module 6's budgeting with the contract.
+
+24
+00:02:59,750 --> 00:03:10,687
+ContextFramework depends on Protocols, not concrete classes — the essence of pluggability: any conforming retriever/compressor drops in for testing or production.
+
+25
+00:03:10,687 --> 00:03:15,112
+Justifying OSS versus Microsoft Component Choices.
+
+26
+00:03:15,112 --> 00:03:23,375
+Pluggable interfaces let you choose each implementation deliberately, trading three axes: cost, control, and compliance.
+
+27
+00:03:23,375 --> 00:03:28,625
+For each stage, weigh managed Microsoft services against OSS.
+
+28
+00:03:28,625 --> 00:03:41,800
+Ingestion/embeddings: Azure OpenAI embeddings (managed, scalable, in your compliance boundary) versus OSS models on your hardware (no per-token cost, full data control, but you operate it).
+
+29
+00:03:41,800 --> 00:03:54,475
+Retrieval: Azure AI Search (managed hybrid + security trimming + vector, great compliance story) versus pgvector/Qdrant (lower cost at scale, full control, self-hosted).
+
+30
+00:03:54,475 --> 00:04:03,712
+Graph: Microsoft GraphRAG (turnkey global+local search) versus Neo4j + custom (more control over schema).
+
+31
+00:04:03,712 --> 00:04:13,962
+Generation: Azure OpenAI (compliance, SLA, content safety integrated) versus OSS models (cost, data residency on-prem).
+
+32
+00:04:13,962 --> 00:04:20,400
+Guardrails: Azure Content Safety (maintained) versus OSS rails (customizable).
+
+33
+00:04:20,400 --> 00:04:38,250
+The defensible pattern is hybrid: use Microsoft services where compliance and operational burden dominate (generation, content safety, search for regulated data) and OSS where cost-at-scale and control dominate (self-hosted embeddings, pgvector for high-volume retrieval).
+
+34
+00:04:38,250 --> 00:04:49,462
+Because every choice sits behind a Protocol, these are reversible decisions — you can start managed for speed and swap in OSS later for cost, or vice versa, without touching
+
+35
+00:04:49,612 --> 00:04:51,874
+the rest of the framework.
+
+36
+00:04:51,824 --> 00:04:56,362
+That optionality is the entire point of interface-first design.
+
+37
+00:04:56,362 --> 00:04:58,012
+Key point.
+
+38
+00:04:58,012 --> 00:05:08,987
+Choose each implementation on cost/control/compliance; a hybrid OSS+Microsoft stack is defensible, and interfaces make every choice reversible.
+
+39
+00:05:08,987 --> 00:05:10,337
+Tip.
+
+40
+00:05:10,337 --> 00:05:15,462
+Pro Tip: Design the interfaces before writing a single implementation.
+
+41
+00:05:15,462 --> 00:05:22,449
+Sketch the contracts, write the stub Protocols, and even author the contract tests first (TDD).
+
+42
+00:05:22,449 --> 00:05:31,087
+When the seams are right, swapping Azure AI Search for pgvector — or adding graph retrieval — is a localized change, not a rewrite.
+
+43
+00:05:31,087 --> 00:05:32,912
+Interview tip.
+
+44
+00:05:32,912 --> 00:05:45,887
+Interview Tip: Asked to architect a retrieval augmented generation (RAG) platform, lead with interfaces and the cost/control/compliance trade-off, not with a specific vector DB.
+
+45
+00:05:45,887 --> 00:05:57,012
+Saying 'I'd put each stage behind a typed contract so components are swappable, then choose managed versus OSS per stage on compliance and cost' signals senior systems thinking.
+
+46
+00:05:57,012 --> 00:05:59,937
+Let us recap the key takeaways.
+
+47
+00:05:59,937 --> 00:06:08,899
+1. The framework is defined by five typed, pluggable Protocols: Ingestor, Retriever, Compressor, MemoryStore, Assembler.
+
+48
+00:06:08,899 --> 00:06:16,662
+2. Stages communicate only through contracts, delivering substitutability, testability, and observability.
+
+49
+00:06:16,662 --> 00:06:24,762
+3. Encode invariants (token budget, ACL groups) directly in the contracts so they are enforced, not assumed.
+
+50
+00:06:24,762 --> 00:06:35,362
+4. Choose each implementation on cost/control/compliance; a hybrid OSS+Microsoft stack behind interfaces keeps decisions reversible.
+

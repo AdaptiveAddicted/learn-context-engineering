@@ -1,0 +1,156 @@
+1
+00:00:00,100 --> 00:00:12,562
+Microsoft GraphRAG packages everything from the last lesson — extraction, Leiden communities, summaries — into an indexing pipeline, then exposes four distinct query modes over the result.
+
+2
+00:00:12,512 --> 00:00:18,662
+The genius is that no single mode is best; each is engineered for a different shape of question.
+
+3
+00:00:18,662 --> 00:00:28,575
+Knowing which mode to fire is the difference between a crisp global synthesis and an expensive map-reduce over your whole corpus to answer a question one chunk could have served.
+
+4
+00:00:28,575 --> 00:00:31,712
+Four Query Modes, Four Question Shapes.
+
+5
+00:00:31,712 --> 00:00:37,350
+Global search answers whole-corpus, aggregative questions ('what are the major themes?
+
+6
+00:00:37,350 --> 00:00:45,037
+It map-reduces over community summaries: each community produces a partial answer, then a reduce step combines them.
+
+7
+00:00:45,037 --> 00:00:47,812
+It is powerful but token-heavy.
+
+8
+00:00:47,812 --> 00:00:53,200
+Local search answers entity-centric questions ('what do we know about Vendor-X?
+
+9
+00:00:53,200 --> 00:01:02,200
+It anchors on the relevant entities, then gathers their neighbors, relationships, covariates, and the source text chunks — fast and focused.
+
+10
+00:01:02,200 --> 00:01:18,300
+DRIFT search (Dynamic Reasoning and Inference with Flexible Traversal) blends the two: it starts with community context for breadth, then drills down through local follow-ups, making it strong for complex questions that need both global framing and specific detail.
+
+11
+00:01:18,300 --> 00:01:28,412
+Basic search is plain vector retrieval augmented generation (RAG) over text units, included for local-fact questions where the graph adds nothing.
+
+12
+00:01:28,412 --> 00:01:31,562
+Selecting the mode is the engineer's job.
+
+13
+00:01:31,562 --> 00:01:33,212
+Key point.
+
+14
+00:01:33,212 --> 00:01:44,675
+Global = whole-corpus themes via community map-reduce; Local = entity-centric detail; DRIFT = blended breadth-then-depth; Basic = plain vector RAG.
+
+15
+00:01:44,675 --> 00:01:48,950
+There is a diagram here illustrating how these components relate.
+
+16
+00:01:48,950 --> 00:01:54,450
+Here is a code example: Indexing and Querying with Microsoft GraphRAG.
+
+17
+00:01:54,450 --> 00:02:04,537
+The index step is the heavy, one-time cost: large language model (LLM) extraction over every chunk plus Leiden clustering and report generation.
+
+18
+00:02:04,537 --> 00:02:11,925
+Global search reads community_reports, not raw chunks — that is why it can answer whole-corpus questions.
+
+19
+00:02:11,925 --> 00:02:21,175
+community_level selects the hierarchy zoom: lower = broader/fewer communities, higher = finer/more detailed.
+
+20
+00:02:21,175 --> 00:02:23,987
+Choosing the Mode (and Its Cost).
+
+21
+00:02:23,987 --> 00:02:27,262
+Mode selection is a cost-quality decision.
+
+22
+00:02:27,262 --> 00:02:38,600
+Global can fan out across dozens of community reports, so it is the most expensive — reserve it for genuinely aggregative questions and tune community_level to control breadth.
+
+23
+00:02:38,600 --> 00:02:44,562
+Local is cheap and precise; make it your default for 'tell me about this entity' questions.
+
+24
+00:02:44,562 --> 00:02:53,800
+DRIFT sits in between and is the best general-purpose choice when you do not know the question shape in advance, because it self-adjusts from broad to specific.
+
+25
+00:02:53,800 --> 00:02:57,275
+Basic is your fallback when the graph adds nothing.
+
+26
+00:02:57,275 --> 00:03:11,525
+In production you typically put a lightweight router in front (an LLM or classifier) that reads the query and dispatches to the right mode — a pattern you will generalize in Module 5's agentic retrieval and wire into the capstone.
+
+27
+00:03:11,525 --> 00:03:13,175
+Key point.
+
+28
+00:03:13,175 --> 00:03:22,075
+Route by question shape: Local by default, Global only for aggregation, DRIFT when shape is unknown, Basic when the graph adds nothing.
+
+29
+00:03:22,075 --> 00:03:23,425
+Tip.
+
+30
+00:03:23,425 --> 00:03:29,875
+Pro Tip: Start every GraphRAG project with Local and DRIFT search and a small eval set.
+
+31
+00:03:29,875 --> 00:03:39,612
+Only enable Global once you confirm users actually ask aggregative questions — its map-reduce cost per query is an order of magnitude above Local.
+
+32
+00:03:39,612 --> 00:03:41,575
+Important warning.
+
+33
+00:03:41,575 --> 00:03:50,937
+Indexing cost reality: GraphRAG indexing runs an LLM over your entire corpus and can be costly and slow on large datasets.
+
+34
+00:03:50,937 --> 00:04:00,787
+Prototype on a representative sample, estimate cost before a full run, and use incremental indexing for updates rather than re-indexing from scratch.
+
+35
+00:04:00,787 --> 00:04:03,712
+Let us recap the key takeaways.
+
+36
+00:04:03,712 --> 00:04:11,587
+1. GraphRAG offers four query modes matched to question shapes: Global, Local, DRIFT, and Basic.
+
+37
+00:04:11,587 --> 00:04:19,812
+2. Global map-reduces over community reports for aggregative questions; Local gathers an entity's neighborhood for detail.
+
+38
+00:04:19,812 --> 00:04:25,737
+3. DRIFT blends breadth-then-depth and is the best default when the question shape is unknown.
+
+39
+00:04:25,737 --> 00:04:33,650
+4. Route queries to the cheapest sufficient mode and budget carefully — indexing and Global search are the cost centers.
+

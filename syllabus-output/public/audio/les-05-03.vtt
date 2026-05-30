@@ -1,0 +1,156 @@
+1
+00:00:00,100 --> 00:00:06,187
+Static retrieval augmented generation (RAG) retrieves once and hopes for the best.
+
+2
+00:00:06,137 --> 00:00:10,812
+Agentic RAG makes retrieval a decision: should I retrieve at all?
+
+3
+00:00:10,812 --> 00:00:13,925
+Did what I got actually answer the question?
+
+4
+00:00:13,925 --> 00:00:17,850
+Should I re-query with better terms before I dare respond?
+
+5
+00:00:17,850 --> 00:00:24,637
+Encoding that loop as an explicit state machine — not a tangle of if-statements — is what LangGraph is for.
+
+6
+00:00:24,637 --> 00:00:32,412
+In this lesson you build an agent that decides when to retrieve, grades its own evidence, and self-corrects before answering.
+
+7
+00:00:32,412 --> 00:00:35,287
+Retrieval as a Graph of Decisions.
+
+8
+00:00:35,287 --> 00:00:45,787
+LangGraph models an agent as a state graph: nodes are functions that read and update a shared state, edges (including conditional edges) decide what runs next.
+
+9
+00:00:45,787 --> 00:01:03,587
+For agentic RAG the canonical shape is: a node decides whether retrieval is needed; if so, a retrieve node runs; a grade node judges whether the retrieved documents are relevant and sufficient; a conditional edge then routes to either rewrite-and-retry, generate, or give up.
+
+10
+00:01:03,587 --> 00:01:13,487
+This 'corrective RAG' pattern (and its self-reflective cousins) turns the implicit hope of static RAG into explicit, inspectable control flow.
+
+11
+00:01:13,487 --> 00:01:22,450
+Because state is shared and transitions are typed, you can trace exactly why the agent looped, which is gold for the observability work in Module 8.
+
+12
+00:01:22,450 --> 00:01:24,100
+Key point.
+
+13
+00:01:24,100 --> 00:01:34,112
+LangGraph encodes agentic RAG as a typed state machine: decide-to-retrieve, retrieve, grade, then route to rewrite, generate, or stop.
+
+14
+00:01:34,112 --> 00:01:38,387
+There is a diagram here illustrating how these components relate.
+
+15
+00:01:38,387 --> 00:01:43,162
+Here is a code example: A Self-Correcting Retrieval Loop in LangGraph.
+
+16
+00:01:43,162 --> 00:01:50,287
+The retry cap (tries >= 2) is essential — without a bound an agent can loop forever re-querying.
+
+17
+00:01:50,287 --> 00:01:52,937
+Always cap agentic loops.
+
+18
+00:01:52,937 --> 00:02:02,212
+The grade node is a grounding check: an large language model (LLM) judges sufficiency before generation, the core of corrective RAG.
+
+19
+00:02:02,212 --> 00:02:09,050
+The generate prompt forbids ungrounded answers ('say you don't know'), pairing self-correction with abstention.
+
+20
+00:02:09,050 --> 00:02:11,950
+Grounding Checks and Self-Correction.
+
+21
+00:02:11,950 --> 00:02:16,262
+Two reflective checks make agentic RAG trustworthy.
+
+22
+00:02:16,262 --> 00:02:29,112
+A relevance grade (before generation) asks whether the retrieved evidence can support an answer at all; if not, the agent rewrites the query or abstains rather than confabulating from weak context.
+
+23
+00:02:29,112 --> 00:02:43,112
+A grounding check (after generation) verifies the produced answer is actually entailed by the retrieved documents, catching hallucinations where the model 'filled in' missing facts; on failure it loops back to retrieve or rewrite.
+
+24
+00:02:43,112 --> 00:02:50,637
+These checks cost extra LLM calls, so use them where correctness matters and bound the loop with a retry cap.
+
+25
+00:02:50,637 --> 00:03:03,375
+The deeper point: agentic RAG converts retrieval from a fire-and-forget step into a closed-loop process with feedback — the same control-theory instinct behind the whole course's emphasis on the Observe stage.
+
+26
+00:03:03,375 --> 00:03:05,025
+Key point.
+
+27
+00:03:05,025 --> 00:03:13,837
+Grade relevance before generating and check grounding after; loop to rewrite/retry on failure, always under a hard retry cap.
+
+28
+00:03:13,837 --> 00:03:15,800
+Important warning.
+
+29
+00:03:15,800 --> 00:03:19,337
+Common Mistake: Unbounded agentic loops.
+
+30
+00:03:19,337 --> 00:03:28,212
+A self-correcting agent with no retry cap can spin indefinitely, burning tokens and latency on a question the corpus simply cannot answer.
+
+31
+00:03:28,212 --> 00:03:32,912
+Always cap retries and define an explicit 'I don't know' exit.
+
+32
+00:03:32,912 --> 00:03:34,262
+Tip.
+
+33
+00:03:34,262 --> 00:03:38,225
+Pro Tip: Persist LangGraph state with a checkpointer.
+
+34
+00:03:38,225 --> 00:03:48,387
+It gives you durable, resumable agents and a complete trace of every decision and retrieval — invaluable when you instrument the loop with the tracing tools in Module 8.
+
+35
+00:03:48,387 --> 00:03:51,312
+Let us recap the key takeaways.
+
+36
+00:03:51,312 --> 00:03:58,587
+1. LangGraph models agentic RAG as a typed state machine of explicit, inspectable decisions.
+
+37
+00:03:58,587 --> 00:04:06,875
+2. The canonical loop: decide-to-retrieve, retrieve, grade relevance, then route to rewrite, generate, or stop.
+
+38
+00:04:06,875 --> 00:04:14,437
+3. Relevance grading before generation and grounding checks after generation make retrieval a closed feedback loop.
+
+39
+00:04:14,437 --> 00:04:21,125
+4. Always bound the loop with a retry cap and an explicit abstention exit to prevent runaway cost.
+

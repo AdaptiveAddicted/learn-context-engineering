@@ -1,0 +1,200 @@
+1
+00:00:00,100 --> 00:00:03,225
+You spent two years perfecting prompts.
+
+2
+00:00:03,175 --> 00:00:20,487
+Then you built your first real agent — one that calls tools, retrieves documents, and runs for forty turns — and discovered that the cleverest prompt in the world collapses the moment it is buried under 80,000 tokens of tool output, stale search results, and half-remembered conversation.
+
+3
+00:00:20,487 --> 00:00:23,675
+Prompt engineering optimizes a string.
+
+4
+00:00:23,675 --> 00:00:30,187
+Context engineering optimizes the entire state the model conditions on at every single inference.
+
+5
+00:00:30,187 --> 00:00:35,362
+This course is about the second discipline, and this lesson defines its boundaries.
+
+6
+00:00:35,362 --> 00:00:37,912
+Prompt Engineering versus.
+
+7
+00:00:37,912 --> 00:00:40,112
+Context Engineering.
+
+8
+00:00:40,112 --> 00:00:48,475
+Prompt engineering is the craft of writing the instruction text: phrasing, role framing, few-shot examples, output format.
+
+9
+00:00:48,475 --> 00:00:51,687
+It is necessary and you already know it.
+
+10
+00:00:51,687 --> 00:01:00,700
+Context engineering is the broader discipline of curating everything in the context window across a multi-step, often multi-turn interaction.
+
+11
+00:01:00,700 --> 00:01:11,812
+The prompt is one component; the others are tool definitions, tool results, retrieved documents, message history, memory, and the outputs of any orchestration around the model.
+
+12
+00:01:11,812 --> 00:01:24,775
+Where prompt engineering asks 'what words do I write,' context engineering asks 'what is the minimal set of high-signal tokens this model should see right now to maximize the probability of the desired next action.
+
+13
+00:01:24,775 --> 00:01:26,425
+Key point.
+
+14
+00:01:26,425 --> 00:01:34,862
+Prompt engineering writes a string; context engineering manages the full, evolving state the model conditions on at every turn.
+
+15
+00:01:34,862 --> 00:01:39,137
+There is a diagram here illustrating how these components relate.
+
+16
+00:01:39,137 --> 00:01:41,487
+The Full Context State.
+
+17
+00:01:41,487 --> 00:01:47,350
+Think of the context window as a system's working memory, assembled fresh on every call.
+
+18
+00:01:47,350 --> 00:01:50,837
+A complete inventory has six moving parts.
+
+19
+00:01:50,837 --> 00:01:56,200
+1) The system prompt sets durable behavior, role, and constraints.
+
+20
+00:01:56,200 --> 00:02:02,975
+2) Tool / function schemas define what actions exist and cost tokens just by being present.
+
+21
+00:02:02,975 --> 00:02:16,912
+3) Model Context Protocol (MCP) (Model Context Protocol) resources expose external data and tools through a standard interface so the same agent can talk to files, databases, and SaaS systems.
+
+22
+00:02:16,912 --> 00:02:26,025
+4) Retrieved data — the retrieval augmented generation (RAG) payload — is dynamic and the largest swing factor in quality.
+
+23
+00:02:26,025 --> 00:02:33,012
+5) Message history, including every prior tool result, accumulates and decays in usefulness.
+
+24
+00:02:33,012 --> 00:02:37,387
+6) Memory persists salient facts across sessions.
+
+25
+00:02:37,387 --> 00:02:43,787
+In single-turn prompting you control only #1, #4, and a fixed user message.
+
+26
+00:02:43,787 --> 00:02:54,675
+In an agentic loop, components #2, #3, #5, and #6 grow and interact on every step — which is exactly where naive systems rot.
+
+27
+00:02:54,675 --> 00:02:56,325
+Key point.
+
+28
+00:02:56,325 --> 00:03:06,450
+Six components make up context: system prompt, tools, MCP resources, retrieved data, history (incl. tool results), and memory.
+
+29
+00:03:06,450 --> 00:03:08,687
+Single-Turn versus.
+
+30
+00:03:08,687 --> 00:03:11,425
+Multi-Turn Agentic Settings.
+
+31
+00:03:11,425 --> 00:03:16,025
+In a single-turn setting the context is authored once and discarded.
+
+32
+00:03:16,025 --> 00:03:20,012
+You can hand-tune it, eyeball the token count, and ship.
+
+33
+00:03:20,012 --> 00:03:37,812
+In a multi-turn agentic setting the context is a living document: the agent appends a tool call, the tool returns 6,000 tokens of JSON, the model reads it, calls another tool, and forty steps later the original instruction is competing for attention with a mountain of intermediate noise.
+
+34
+00:03:37,812 --> 00:03:40,137
+The skills diverge here.
+
+35
+00:03:40,137 --> 00:03:43,275
+Single-turn favors precision authoring.
+
+36
+00:03:43,275 --> 00:03:52,637
+Multi-turn favors automated curation: deciding what to retrieve just in time, what to compress, what to drop, and what to persist to memory.
+
+37
+00:03:52,637 --> 00:04:01,937
+The rest of this course is overwhelmingly about the multi-turn case, because that is where production systems live and where context engineering earns its name.
+
+38
+00:04:01,937 --> 00:04:03,762
+Interview tip.
+
+39
+00:04:03,762 --> 00:04:14,050
+Interview Tip: If asked 'isn't context engineering just RAG with extra steps?', answer crisply: RAG is one source that feeds the context window.
+
+40
+00:04:14,050 --> 00:04:25,937
+Context engineering is the discipline of governing the entire window — system prompt, tools, history, memory, and retrieval — as a finite, decaying resource across many turns.
+
+41
+00:04:25,937 --> 00:04:30,587
+RAG is a verb in a sentence; context engineering is the grammar.
+
+42
+00:04:30,587 --> 00:04:32,025
+Note.
+
+43
+00:04:32,025 --> 00:04:41,000
+Note: MCP (the Model Context Protocol) matters here because it standardizes how external context and tools enter the window.
+
+44
+00:04:41,000 --> 00:04:45,800
+Throughout this course, when we talk about tools and just-in-time retrieval
+
+45
+00:04:45,964 --> 00:04:55,264
+Module 5), MCP is the wire format that makes those patterns portable across LangGraph, Semantic Kernel, and Copilot-style hosts.
+
+46
+00:04:55,214 --> 00:04:58,139
+Let us recap the key takeaways.
+
+47
+00:04:58,139 --> 00:05:06,714
+1. Prompt engineering optimizes a string; context engineering governs the entire evolving state the model sees each turn.
+
+48
+00:05:06,714 --> 00:05:18,089
+2. The full context state has six parts: system prompt, tool schemas, MCP resources, retrieved data, message history (including tool results), and memory.
+
+49
+00:05:18,089 --> 00:05:28,076
+3. Single-turn settings reward careful authoring; multi-turn agentic settings reward automated curation — retrieval, compression, and memory.
+
+50
+00:05:28,076 --> 00:05:39,014
+4. Production large language model (LLM) systems are almost always multi-turn, which is why this discipline supersedes prompt engineering rather than replacing it.
+

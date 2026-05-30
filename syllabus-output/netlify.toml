@@ -1,0 +1,9 @@
+[build]
+  publish = "dist"
+
+# SPA fallback: serve index.html for any path so BrowserRouter deep links
+# (e.g. /lesson/les-01-01) work on a hard refresh.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -1,0 +1,76 @@
+{
+  "moduleId": "mod-03",
+  "quizTitle": "Check: Hybrid Retrieval & Re-ranking",
+  "questions": [
+    {
+      "id": "q-03-01",
+      "type": "multiple-choice",
+      "difficulty": "easy",
+      "question": "Why does hybrid retrieval (BM25 + dense vector) reliably outperform pure dense retrieval on enterprise and technical corpora?",
+      "options": [
+        { "id": "a", "text": "Their failure modes are complementary: dense search misses exact rare tokens (error codes, SKUs, proper names) that BM25 nails, while BM25 misses paraphrases and synonyms that dense search captures.", "correct": true },
+        { "id": "b", "text": "BM25 is simply more accurate than vector search in all cases.", "correct": false },
+        { "id": "c", "text": "Dense embeddings already handle exact identifiers perfectly, so BM25 is redundant.", "correct": false },
+        { "id": "d", "text": "Combining them removes the need for any re-ranking step.", "correct": false }
+      ],
+      "explanation": "Correct: hybrid wins because the two methods fail differently, so fusing them covers each other's blind spots — it is the single highest-reliability upgrade for most pipelines. (b) overstates BM25; it misses meaning. (c) is the exact weakness of dense-only: embeddings smear rare exact tokens. (d) is wrong — fusion improves recall, but a cross-encoder re-ranker still sharpens final precision.",
+      "relatedLesson": "les-03-01"
+    },
+    {
+      "id": "q-03-02",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "In a two-stage retrieve-then-rerank pipeline, why use a bi-encoder for the first stage and a cross-encoder only for re-ranking, rather than a cross-encoder everywhere?",
+      "options": [
+        { "id": "a", "text": "Cross-encoders score query+document jointly (high accuracy) but cannot precompute document vectors, so they only scale on a small pre-filtered candidate set; bi-encoders precompute doc embeddings for cheap, wide first-stage recall.", "correct": true },
+        { "id": "b", "text": "Cross-encoders are less accurate, so they are only used as a fallback when the bi-encoder fails.", "correct": false },
+        { "id": "c", "text": "Bi-encoders model full cross-token interaction between query and document; cross-encoders do not.", "correct": false },
+        { "id": "d", "text": "There is no real cost difference; the split is an arbitrary convention.", "correct": false }
+      ],
+      "explanation": "Correct: the cross-encoder's joint encoding is what makes it both accurate and un-precomputable, so you reserve it for ~50 candidates and re-rank to ~5. (b) inverts accuracy. (c) is exactly backwards — the cross-encoder is the one with cross-token attention. (d) is wrong; the cost asymmetry is the entire reason for the two stages.",
+      "relatedLesson": "les-03-02"
+    },
+    {
+      "id": "q-03-03",
+      "type": "code-completion",
+      "difficulty": "medium",
+      "question": "Complete the Reciprocal Rank Fusion implementation that merges several ranked lists without needing comparable scores:",
+      "codeTemplate": "def rrf(ranked_lists, k=60):\n    scores = {}\n    for lst in ranked_lists:\n        for rank, doc_id in enumerate(lst):     # rank is 0-based\n            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (___1___)\n    return sorted(scores.items(), key=lambda x: x[1], reverse=___2___)",
+      "blanks": [
+        { "id": "___1___", "answer": "k + rank", "hint": "Reciprocal of the rank plus a dampening constant (k defaults to 60)." },
+        { "id": "___2___", "answer": "True", "hint": "Highest fused score should come first." }
+      ],
+      "explanation": "RRF sums 1/(k+rank) across lists, so it fuses rankings using position only — it never needs the dense and BM25 scores to be on the same scale, which is exactly why it is the robust default. The constant k (60) dampens the influence of very top ranks; sorting descending puts the highest fused score first.",
+      "relatedLesson": "les-03-01"
+    },
+    {
+      "id": "q-03-04",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Azure AI Search returns a semantic `reranker_score` on a 0-4 scale. Why gate on its absolute value instead of always taking a fixed top-k?",
+      "options": [
+        { "id": "a", "text": "A low absolute best score signals the corpus probably does not contain the answer; abstaining (\"I don't know\") beats confidently citing a weak match, which removes a whole class of hallucinations.", "correct": true },
+        { "id": "b", "text": "The reranker_score is essentially random and should be ignored.", "correct": false },
+        { "id": "c", "text": "Gating on the absolute score turns off the semantic ranker.", "correct": false },
+        { "id": "d", "text": "A fixed top-k guarantees the answer is always among the returned results.", "correct": false }
+      ],
+      "explanation": "Correct: unlike fused RRF scores, the semantic reranker_score is an absolute quality estimate, so a low ceiling means 'no good evidence' and abstaining is safer than fabricating. (b) misreads the score's purpose. (c) is false — gating consumes the score, it does not disable the ranker. (d) is the dangerous assumption: top-k always returns something, even when nothing relevant exists.",
+      "relatedLesson": "les-03-03"
+    },
+    {
+      "id": "q-03-05",
+      "type": "coding-challenge",
+      "difficulty": "hard",
+      "question": "Implement a re-rank-and-gate step: re-rank candidate documents with a cross-encoder, keep only those whose score meets an absolute threshold, and if none qualify, abstain rather than return a weak match.",
+      "starterCode": "def rerank_and_gate(query, candidates, reranker, threshold=2.0):\n    \"\"\"reranker.rerank(query, candidates) -> list[(doc, score)] best-first.\n    Keep docs with score >= threshold (absolute quality gate).\n    Return the kept docs, or the string \"I don't know\" if none qualify.\"\"\"\n    pass",
+      "solutionCode": "def rerank_and_gate(query, candidates, reranker, threshold=2.0):\n    ranked = reranker.rerank(query, candidates)\n    kept = [doc for doc, score in ranked if score >= threshold]\n    return kept if kept else \"I don't know\"",
+      "hints": [
+        "Re-rank first so you are filtering on the cross-encoder's absolute relevance score, not the noisy first-stage score.",
+        "Keep only candidates whose score clears the threshold — this is the abstention gate that prevents confident-but-wrong answers.",
+        "If the kept list is empty, return a sentinel like \"I don't know\" instead of the best weak match."
+      ],
+      "explanation": "Combining re-ranking (Lesson 03-02) with an absolute-score gate (Lesson 03-03) gives both precision and safety: the cross-encoder reorders by true relevance, and the threshold lets the system decline when the corpus lacks the answer. Note that candidate text is an injection surface, so downstream you would still spotlight it before generation.",
+      "relatedLesson": "les-03-03"
+    }
+  ]
+}

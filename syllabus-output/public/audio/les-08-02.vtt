@@ -1,0 +1,172 @@
+1
+00:00:00,100 --> 00:00:04,950
+RAGAS tells you the pipeline scored 0.6 on faithfulness.
+
+2
+00:00:04,900 --> 00:00:07,262
+It does not tell you why.
+
+3
+00:00:07,262 --> 00:00:20,575
+For that you need to see inside a single run: which query was actually sent to the retriever, which chunks came back and in what order, how many tokens each stage consumed, what the re-ranker did, which tool the agent called.
+
+4
+00:00:20,575 --> 00:00:28,862
+Tracing makes the invisible internals of a context flow visible — and turns debugging from speculation into reading a flame graph.
+
+5
+00:00:28,862 --> 00:00:32,475
+Spans, Traces, and OpenTelemetry.
+
+6
+00:00:32,475 --> 00:00:54,712
+Observability for large language model (LLM) systems borrows the model from distributed systems: a trace is the full record of one request, composed of nested spans, where each span is a timed operation (retrieve, re-rank, compress, LLM call, tool call) carrying attributes (input, output, token counts, latency, model).
+
+7
+00:00:54,712 --> 00:01:09,462
+OpenTelemetry (OTel) is the open standard for emitting this telemetry, and the emerging GenAI semantic conventions standardize the attribute names for LLM spans (model, prompt tokens, completion tokens, etc.).
+
+8
+00:01:09,462 --> 00:01:18,125
+Tools like Arize Phoenix (open-source, OTel-native) and LangSmith ingest these traces and give you a U I to inspect each span.
+
+9
+00:01:18,125 --> 00:01:28,100
+Because it is built on OTel, the same instrumentation flows to whatever backend you choose — Phoenix locally, a vendor in production — without rewriting your app.
+
+10
+00:01:28,100 --> 00:01:29,750
+Key point.
+
+11
+00:01:29,750 --> 00:01:40,737
+A trace is one request as nested spans; OpenTelemetry's GenAI conventions standardize LLM telemetry so it flows to any backend (Phoenix, LangSmith).
+
+12
+00:01:40,737 --> 00:02:04,225
+There is a diagram here illustrating gantt title One request as a trace of spans (latency view) dateFormat X axisFormat %s section Pipeline Query rewrite :0, 1 Hybrid retrieve :1, 3 Cross-encoder rerank :3, 5 Contextual compress :5, 6 LLM generate :6, 11 Grounding check :11, 12.
+
+13
+00:02:04,225 --> 00:02:09,787
+Here is a code example: Instrumenting a Pipeline with Phoenix + OpenTelemetry.
+
+14
+00:02:09,787 --> 00:02:17,962
+Auto-instrumentation captures framework calls for free; you add custom spans only for your own logic and key attributes.
+
+15
+00:02:17,962 --> 00:02:26,912
+Recording retrieved doc_ids on the span is the single most useful attribute — it tells you instantly whether retrieval found the answer.
+
+16
+00:02:26,912 --> 00:02:35,587
+Capturing token counts per span feeds the cost/latency analysis in the next lesson — observability and cost are the same data.
+
+17
+00:02:35,587 --> 00:02:38,475
+Diagnosing a Failure from a Trace.
+
+18
+00:02:38,475 --> 00:02:42,912
+A trace turns 'the answer was wrong' into a precise root cause.
+
+19
+00:02:42,912 --> 00:02:46,187
+Walk it: Did retrieval find the right chunk?
+
+20
+00:02:46,187 --> 00:02:50,175
+Inspect the retrieved doc_ids and scores.
+
+21
+00:02:50,175 --> 00:02:57,600
+If the answer-bearing chunk is absent, the bug is upstream (chunking, embedding, query) — no prompt fix will help.
+
+22
+00:02:57,600 --> 00:03:03,900
+If it was retrieved but ranked low or got compressed away, the bug is in re-ranking or compression.
+
+23
+00:03:03,900 --> 00:03:06,725
+Did the model receive it but ignore it?
+
+24
+00:03:06,725 --> 00:03:15,612
+Compare the assembled context to the answer; if the chunk was present and the model still hallucinated, the bug is in the generation prompt or grounding.
+
+25
+00:03:15,612 --> 00:03:17,925
+Did the agent loop wrongly?
+
+26
+00:03:17,925 --> 00:03:21,550
+Inspect tool calls and the sequence of decisions.
+
+27
+00:03:21,550 --> 00:03:23,537
+Was the window blown?
+
+28
+00:03:23,537 --> 00:03:26,125
+Check per-span token counts.
+
+29
+00:03:26,125 --> 00:03:34,262
+This is exactly the RAGAS-to-root-cause workflow: the metric flags the failure class, the trace pinpoints the offending span.
+
+30
+00:03:34,262 --> 00:03:40,175
+Observability and evaluation are partners — one detects, the other diagnoses.
+
+31
+00:03:40,175 --> 00:03:41,825
+Key point.
+
+32
+00:03:41,825 --> 00:03:51,687
+Read a trace top-down — retrieved ids, ranks, assembled context, tool calls, token counts — to pin a failure to the exact offending span.
+
+33
+00:03:51,687 --> 00:03:53,037
+Tip.
+
+34
+00:03:53,037 --> 00:03:58,887
+Pro Tip: Always log retrieved document ids and their scores on the retrieval span.
+
+35
+00:03:58,887 --> 00:04:12,187
+It is the highest-value, lowest-cost attribute you can capture — the majority of retrieval augmented generation (RAG) failures are 'the right chunk was never retrieved', and this one field reveals it instantly.
+
+36
+00:04:12,187 --> 00:04:13,625
+Note.
+
+37
+00:04:13,625 --> 00:04:31,525
+Note: Build on OpenTelemetry rather than a proprietary S D K. OTel instrumentation is vendor-neutral, so you can run Phoenix locally for development and route the same spans to a managed backend (or Azure Monitor / Application Insights) in production without changing your code.
+
+38
+00:04:31,525 --> 00:04:34,450
+Let us recap the key takeaways.
+
+39
+00:04:34,450 --> 00:04:43,675
+1. A trace records one request as nested spans; OpenTelemetry's GenAI conventions make the telemetry portable across backends.
+
+40
+00:04:43,675 --> 00:04:46,675
+2. Auto-instrument frameworks
+
+41
+00:04:46,828 --> 00:04:54,340
+and add custom spans for your own stages, capturing key attributes like retrieved doc ids and token counts.
+
+42
+00:04:54,290 --> 00:05:03,065
+3. Traces convert metric failures into root causes by showing whether the right chunk was retrieved, ranked, assembled, and used.
+
+43
+00:05:03,065 --> 00:05:12,303
+4. Evaluation detects failures; observability diagnoses them — log retrieved ids and scores as your highest-value attribute.
+

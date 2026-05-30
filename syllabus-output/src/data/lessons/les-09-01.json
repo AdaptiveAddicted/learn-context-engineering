@@ -1,0 +1,62 @@
+{
+  "lessonId": "les-09-01",
+  "title": "Structured Outputs and Schema-Constrained Generation",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "The moment your pipeline has more than one stage, the model's output stops being prose for a human and becomes *data for another component*. A retriever-grader returns a boolean, an extractor returns entities, a router returns a route. If those outputs arrive as free text you must parse with brittle regex and pray the model used the format you asked for. Structured outputs end the prayer: you declare a schema and the model is *constrained* to produce valid, parseable data — the foundation that lets context flow reliably between stages."
+      },
+      {
+        "type": "concept",
+        "heading": "Why Structure Is a Context-Engineering Concern",
+        "body": "In a multi-component context pipeline, each stage's output is the next stage's *input context*. If stage outputs are unreliable — a missing field, prose where you expected JSON, a hallucinated enum value — the error propagates and corrupts everything downstream. **Schema-constrained generation** makes the output a typed contract: define the shape (a JSON Schema or a Pydantic model) and the model must conform. This buys three things. **Reliability**: no parse failures, no defensive try/except around `json.loads`. **Composability**: stages connect like typed functions, which is exactly the typed-contract idea of lesson 09-04. **Testability**: a typed output can be validated and asserted in your eval suite. Structured output is not a convenience feature; it is what makes a pipeline a *program* rather than a fragile prompt chain.",
+        "keyPoint": "In multi-stage pipelines each output is the next stage's input — schema-constrained generation makes those handoffs reliable, composable, and testable."
+      },
+      {
+        "type": "code-example",
+        "heading": "Three Approaches to Structured Outputs",
+        "language": "python",
+        "code": "from pydantic import BaseModel, Field\nfrom typing import Literal\n\nclass RouteDecision(BaseModel):\n    \"\"\"Decide how to handle a user query in a RAG router.\"\"\"\n    route: Literal[\"vector\", \"graph\", \"direct\"] = Field(\n        description=\"vector=local lookup, graph=multi-hop, direct=model knows\")\n    needs_retrieval: bool\n    rewritten_query: str\n\n# --- Approach 1: OpenAI / Azure OpenAI native structured outputs ---\nfrom openai import AzureOpenAI\nclient = AzureOpenAI(api_version=\"2024-10-21\")\ncompletion = client.beta.chat.completions.parse(\n    model=\"gpt-4o\",\n    messages=[{\"role\": \"user\", \"content\": \"How are vendor X and the outage linked?\"}],\n    response_format=RouteDecision,        # schema enforced by the API\n)\nprint(completion.choices[0].message.parsed)\n# route='graph' needs_retrieval=True rewritten_query='vendor X relationship to outage'\n\n# --- Approach 2: framework-agnostic via LangChain (works for many models) ---\nfrom langchain_openai import AzureChatOpenAI\nrouter = AzureChatOpenAI(azure_deployment=\"gpt-4o\").with_structured_output(RouteDecision)\nprint(router.invoke(\"What is the ATM limit?\"))\n# route='vector' needs_retrieval=True rewritten_query='daily ATM withdrawal limit'\n\n# --- Approach 3: OSS models without native support -> constrained decoding ---\n# Libraries like Outlines/guidance enforce a grammar/JSON-schema at decode time,\n# guaranteeing valid output even from models lacking a structured-output API.\n# from outlines import models, generate\n# generator = generate.json(models.transformers(\"...\"), RouteDecision)",
+        "annotations": [
+          { "line": 17, "note": "response_format with a Pydantic model makes Azure OpenAI guarantee schema-valid output — no parsing, no retries for malformed JSON." },
+          { "line": 24, "note": "with_structured_output abstracts the mechanism so you can swap models; LangChain picks tool-calling or JSON mode under the hood." },
+          { "line": 28, "note": "For OSS models lacking native support, constrained decoding (Outlines/guidance) enforces the schema at the token level during generation." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Comparing Approaches Across Providers",
+        "body": "The mechanism varies by model, and knowing the spectrum lets you pick deliberately. **Native structured outputs** (OpenAI/Azure OpenAI `response_format`, and similar on other frontier APIs) constrain generation server-side to your JSON Schema with near-perfect reliability — the best option when available. **Tool/function-calling** can emulate structure by defining a function whose parameters are your schema, widely supported and the fallback many frameworks use. **Constrained decoding** (Outlines, guidance, llama.cpp grammars) enforces a schema at the *token* level during generation and is the answer for self-hosted OSS models with no structured-output API — it *cannot* produce invalid output because illegal tokens are masked. The trade-offs: native is easiest and most reliable but provider-locked; constrained decoding is the most portable and works offline but requires control of the inference stack. For a balanced OSS-plus-Microsoft framework, abstract behind a single interface (as `with_structured_output` does) so the mechanism is swappable per model.",
+        "keyPoint": "Native response_format (best when available), tool-calling (broad fallback), or constrained decoding (portable, for OSS) — abstract behind one interface."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Put descriptions on every schema field. The field name and its `description` are *prompt context* the model reads to fill the value correctly — a well-described schema is itself a form of high-signal context engineering (Module 1)."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Assuming structured output guarantees *correct* values, not just *valid* ones. The model can return schema-valid nonsense (a confidently wrong route). Structure removes parse errors, not reasoning errors — you still validate semantics with evals (Module 8)."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "In multi-stage pipelines, each output is the next stage's context — structure makes handoffs reliable and composable.",
+          "Use native response_format when available, tool-calling as a broad fallback, and constrained decoding for OSS models.",
+          "Constrained decoding cannot emit invalid output because illegal tokens are masked at decode time.",
+          "Structure guarantees valid shape, not correct content — field descriptions guide the model, and evals still verify semantics."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "24 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["structured outputs", "schema-constrained generation", "response_format", "constrained decoding", "Pydantic schemas", "typed handoffs"],
+    "nextLesson": "les-09-02"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-05-02",
+  "title": "Just-in-Time Retrieval and Progressive Disclosure",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Here is the paradigm shift that defines modern agentic context engineering: stop pre-loading. The old RAG reflex is to retrieve everything possibly relevant and stuff it into the window before the model speaks. The just-in-time approach hands the agent lightweight *pointers* — file paths, search handles, links, IDs — and lets it pull the actual content only when it decides it needs that specific thing. It is the difference between memorizing an entire library before answering a question and walking to the one shelf that matters."
+      },
+      {
+        "type": "concept",
+        "heading": "Pre-Computed vs. Agentic Retrieval",
+        "body": "**Pre-computed (eager) retrieval** runs a single retrieval up front and assembles the results before generation. It is fast (one retrieval round-trip), predictable, and perfect when the needed context is knowable from the query alone — most single-turn RAG. **Just-in-time (agentic) retrieval** gives the model tools and lightweight identifiers, then lets it *navigate*: read this file, then follow a reference, then search for a term it just discovered. It mirrors how a human researcher works, loading only what each step reveals to be necessary. The trade-off is latency and tokens — multiple model+tool round-trips — in exchange for handling questions whose required context is *not* knowable up front and for keeping the window lean by never loading the irrelevant. Many production systems are hybrid: pre-fetch an obvious core, then let the agent JIT-retrieve the long tail.",
+        "keyPoint": "Eager retrieval pre-loads in one shot for known needs; JIT retrieval lets the agent fetch on demand for needs that only emerge mid-task.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TB\n    subgraph Eager[Pre-computed retrieval]\n      Q1[Query] --> RET[Retrieve everything now] --> STUFF[Stuff window] --> GEN1[Generate]\n    end\n    subgraph JIT[Just-in-time retrieval]\n      Q2[Query] --> AG[Agent reasons]\n      AG -->|needs X| L1[load(path/query/link)]\n      L1 --> AG2[Agent reasons again]\n      AG2 -->|needs Y| L2[load(...)]\n      L2 --> GEN2[Generate when sufficient]\n    end\n    style STUFF fill:#5c1e1e,color:#fff\n    style AG fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Progressive Disclosure with Lightweight Identifiers",
+        "language": "python",
+        "code": "from langchain_core.tools import tool\nfrom langchain_openai import AzureChatOpenAI\nimport os, pathlib\n\nKB = pathlib.Path(\"knowledge_base\")\n\n@tool\ndef list_docs(folder: str = \"\") -> list[str]:\n    \"\"\"List available document paths under a folder. Cheap: returns only paths.\"\"\"\n    base = (KB / folder).resolve()\n    if not str(base).startswith(str(KB.resolve())):   # path-traversal guard\n        raise ValueError(\"Access outside knowledge_base is denied.\")\n    return [str(p.relative_to(KB)) for p in base.glob(\"*.md\")]\n\n@tool\ndef read_doc(path: str) -> str:\n    \"\"\"Read ONE document by path. Call only after deciding it is relevant.\"\"\"\n    target = (KB / path).resolve()\n    if not str(target).startswith(str(KB.resolve())):\n        raise ValueError(\"Access outside knowledge_base is denied.\")\n    return target.read_text(encoding=\"utf-8\")[:6000]   # bound the payload\n\n# The agent sees only lightweight identifiers first, then pulls content JIT.\nllm = AzureChatOpenAI(azure_deployment=\"gpt-4o\", temperature=0)\nagent = llm.bind_tools([list_docs, read_doc])\n\n# Turn 1: model calls list_docs() -> ['security.md', 'accounts.md', ...]\n# Turn 2: reasons 'session timeout' is a security topic -> read_doc('security.md')\n# Only ONE relevant doc enters context, not the whole knowledge base.",
+        "annotations": [
+          { "line": 11, "note": "Path-traversal guard: never let an agent-supplied path escape the knowledge-base root — tool inputs are untrusted (Module 10)." },
+          { "line": 13, "note": "list_docs returns only paths (cheap identifiers); the agent decides relevance before spending tokens on content." },
+          { "line": 20, "note": "read_doc bounds its payload; even an intentional fetch cannot flood the window with a giant file." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "When JIT Wins and When It Hurts",
+        "body": "Just-in-time retrieval excels when the corpus is large and navigable (codebases, file systems, linked wikis), when relevance is *discovered* through exploration, and when keeping the window lean matters more than raw latency. It struggles when every extra round-trip is too slow (tight real-time SLAs), when the agent's navigation is unreliable (it may fail to find what eager retrieval would have guaranteed), and when costs of many small LLM calls exceed one big retrieval. The mature pattern is **layered**: pre-fetch the obviously-needed core context eagerly so the agent starts grounded, then expose JIT tools for the long tail it must discover. You also lean on the *metadata* of identifiers — a filename, folder, or title often tells the agent enough to skip a doc entirely, which is itself a form of progressive disclosure that costs zero content tokens.",
+        "keyPoint": "JIT wins on large navigable corpora and lean windows; combine an eager core with JIT tools for the discovered long tail."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: Frame JIT retrieval as 'context on demand.' Explain that lightweight identifiers (paths, IDs, links) let the agent reason about *what to load* before paying the token cost of loading it — turning retrieval from an up-front bulk operation into an interactive, attention-efficient process."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Design identifiers to be self-describing. A path like `policies/security/session-timeout.md` lets the agent judge relevance from the name alone, often avoiding the read entirely. Good naming is free progressive disclosure."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Just-in-time retrieval gives agents lightweight identifiers and lets them fetch content only when needed.",
+          "Eager retrieval is fast and predictable for known needs; JIT handles needs that only emerge during the task.",
+          "Bound every fetch and guard tool inputs (e.g., path traversal) since identifiers and content are untrusted.",
+          "The mature pattern is layered: an eager grounded core plus JIT tools for the discovered long tail."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "28 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["just-in-time retrieval", "progressive disclosure", "lightweight identifiers", "eager vs agentic retrieval", "layered retrieval"],
+    "nextLesson": "les-05-03"
+  }
+}

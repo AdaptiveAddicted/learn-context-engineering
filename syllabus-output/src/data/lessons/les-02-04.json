@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-02-04",
+  "title": "Vector Stores in Practice: pgvector vs Azure AI Search",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "A vector store is where your beautifully chunked, carefully embedded corpus actually lives and gets searched millions of times. The choice between rolling your own on Postgres with pgvector and buying a managed index like Azure AI Search is one of the defining architectural decisions of a context system — control and cost versus operational ease and built-in intelligence. In this lab you index the same corpus in both and feel the trade-offs in your hands."
+      },
+      {
+        "type": "concept",
+        "heading": "The Two Philosophies",
+        "body": "**pgvector** turns the Postgres you already run into a vector database: embeddings are just a column, similarity is a SQL operator, and metadata filters are ordinary WHERE clauses inside ACID transactions. You own everything — and you own the tuning, scaling, and ops. **Azure AI Search** is a managed retrieval engine where indexing, HNSW, hybrid keyword+vector search, semantic re-ranking, and security trimming are services you configure rather than build. You trade per-query cost and less low-level control for speed-to-production and integrated features. Neither is universally right: pgvector shines when data already lives in Postgres and you want one system of record; Azure AI Search shines when you want enterprise retrieval features and managed scale without standing up infrastructure.",
+        "keyPoint": "pgvector = maximum control and one system of record; Azure AI Search = managed scale plus built-in hybrid and semantic ranking.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TB\n    subgraph OSS[pgvector on Postgres]\n      A1[Embeddings as a column] --> A2[HNSW/IVFFlat index]\n      A2 --> A3[SQL: ORDER BY embedding <=> query]\n      A3 --> A4[WHERE filters = ACID + joins]\n    end\n    subgraph MS[Azure AI Search]\n      B1[Push docs to index] --> B2[Managed HNSW]\n      B2 --> B3[Hybrid: vector + BM25]\n      B3 --> B4[Semantic ranker + security trimming]\n    end\n    style OSS fill:#1e3a5f,color:#fff\n    style MS fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "The Same Query in pgvector and Azure AI Search",
+        "language": "python",
+        "code": "import os, psycopg\nfrom pgvector.psycopg import register_vector\n\n# --- pgvector: HNSW index + cosine search with a metadata filter ---\nconn = psycopg.connect(os.environ[\"PG_DSN\"])\nregister_vector(conn)\nconn.execute(\"\"\"\n    CREATE INDEX IF NOT EXISTS chunks_hnsw\n    ON chunks USING hnsw (embedding vector_cosine_ops)\n    WITH (m = 16, ef_construction = 64);\n\"\"\")  # m + ef_construction trade build time/recall vs. memory\n\nq_emb = embed(\"idle session timeout\", dim=1536)  # from the previous lesson\nrows = conn.execute(\"\"\"\n    SELECT id, text, 1 - (embedding <=> %s) AS score\n    FROM chunks\n    WHERE tenant_id = %s            -- filter pushed into the SQL engine\n    ORDER BY embedding <=> %s       -- <=> is cosine distance\n    LIMIT 5;\n\"\"\", (q_emb, \"acme\", q_emb)).fetchall()\n\n# --- Azure AI Search: managed vector query with a filter ---\nfrom azure.search.documents import SearchClient\nfrom azure.search.documents.models import VectorizedQuery\nfrom azure.core.credentials import AzureKeyCredential\n\nsearch = SearchClient(\n    endpoint=os.environ[\"AZURE_SEARCH_ENDPOINT\"],\n    index_name=\"chunks\",\n    credential=AzureKeyCredential(os.environ[\"AZURE_SEARCH_KEY\"]),\n)\nresults = search.search(\n    search_text=None,\n    vector_queries=[VectorizedQuery(vector=q_emb, k_nearest_neighbors=5,\n                                    fields=\"embedding\")],\n    filter=\"tenant_id eq 'acme'\",   # OData filter, applied during ANN search\n    select=[\"id\", \"text\"],\n)\nfor r in results:\n    print(r[\"id\"], round(r[\"@search.score\"], 3), r[\"text\"][:40])",
+        "annotations": [
+          { "line": 9, "note": "HNSW params: higher m and ef_construction raise recall and memory/build cost. Tune per corpus, then verify with eval." },
+          { "line": 17, "note": "Metadata filtering is a plain SQL WHERE — pgvector's superpower is combining vectors with joins, transactions, and constraints." },
+          { "line": 34, "note": "Azure AI Search applies the OData filter during ANN search and returns a fused score; no SQL or index tuning to manage." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "HNSW vs. IVF and the Filtering Gotcha",
+        "body": "Both stores use approximate-nearest-neighbor indexes. **HNSW** (hierarchical navigable small worlds) builds a graph; it gives excellent recall and latency at the cost of memory and build time, tuned via `m`, `ef_construction`, and a query-time `ef_search`. **IVFFlat** partitions vectors into clusters and searches the nearest few; it is lighter on memory but needs enough data to train good clusters and is more sensitive to the `probes` setting. The subtle operational trap is **filtered search**: applying a restrictive metadata filter can starve an ANN index, because the graph/clusters were built over *all* vectors and the few that pass your filter may be sparse in the search neighborhood. Managed engines mitigate this with pre/post-filtering strategies; with pgvector you may need partial indexes or partitioning. Always measure recall *with your real filters applied*, not on the unfiltered corpus.",
+        "keyPoint": "HNSW favors recall/latency at higher memory; IVF favors memory at tuning cost. Filtered ANN search can hurt recall — measure with filters on."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Start with pgvector if your data already lives in Postgres and your scale is modest — one system, ACID, easy joins. Graduate to Azure AI Search when you need built-in hybrid + semantic ranking (Module 3), security trimming, and managed scale across many millions of chunks."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Operational trade-off**: A managed store removes ops toil but adds per-query cost and data-residency considerations. For regulated workloads, confirm where the index and embeddings are stored and whether that meets your compliance posture (revisited in Module 10)."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "pgvector makes Postgres a vector DB with SQL filters and ACID; Azure AI Search is a managed engine with hybrid + semantic ranking built in.",
+          "HNSW trades memory for recall/latency; IVFFlat trades tuning sensitivity for lower memory.",
+          "Filtered ANN search can silently drop recall — always benchmark with your production filters applied.",
+          "Choose on data gravity, scale, required features, cost-per-query, and data-residency, not on benchmarks alone."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "30 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["pgvector", "Azure AI Search", "HNSW", "IVFFlat", "filtered ANN search", "metadata filtering"],
+    "nextLesson": "les-03-01"
+  }
+}

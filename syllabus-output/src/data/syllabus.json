@@ -1,0 +1,687 @@
+{
+  "title": "Advanced Context Engineering: Designing and Building Leading-Edge Context Systems",
+  "description": "A deep, hands-on advanced course on context engineering — the art and science of curating the optimal set of tokens an LLM sees at inference time. You will master advanced and agentic RAG, GraphRAG, hybrid retrieval and re-ranking, context compression, memory architectures, program optimization with DSPy, evaluation and observability, and security/governance. Tooling is taught with a deliberate balanced mix of open-source (LangChain/LangGraph, LlamaIndex, DSPy, Haystack, pgvector, RAGAS, mem0) and Microsoft technologies (Semantic Kernel, Azure AI Search, Azure AI Foundry, Microsoft GraphRAG, M365/Copilot patterns). The course culminates in a capstone where you design and build a production-grade reference context-engineering framework from scratch.",
+  "totalDuration": "16-20 hours",
+  "difficulty": "advanced",
+  "prerequisites": [
+    { "topic": "Python programming", "level": "comfortable" },
+    { "topic": "LLM APIs and prompt engineering", "level": "comfortable" },
+    { "topic": "RAG fundamentals (embeddings, vector search)", "level": "familiar" },
+    { "topic": "Transformer architecture and attention", "level": "awareness" },
+    { "topic": "Async services, REST APIs, and basic cloud deployment", "level": "familiar" },
+    { "topic": "Azure subscription access (for Microsoft-stack labs)", "level": "nice-to-have" }
+  ],
+  "modules": [
+    {
+      "id": "mod-01",
+      "title": "Foundations: Context as a Managed Resource",
+      "description": "What context engineering is, how it supersedes prompt engineering, and why the context window is a finite, decaying resource.",
+      "duration": "75 min",
+      "lessons": [
+        {
+          "id": "les-01-01",
+          "title": "From Prompt Engineering to Context Engineering",
+          "objectives": [
+            "Distinguish context engineering from prompt engineering across single-turn and multi-turn agentic settings",
+            "Define the full context state: system prompt, tools, MCP, retrieved data, and message history"
+          ],
+          "type": "conceptual",
+          "duration": "18 min",
+          "hasCodeExample": false,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-01-02",
+          "title": "The Attention Budget, Context Rot, and Diminishing Returns",
+          "objectives": [
+            "Explain why transformer attention (n-squared) makes long context degrade precision",
+            "Interpret context-rot benchmarks to justify aggressive token curation"
+          ],
+          "type": "conceptual",
+          "duration": "17 min",
+          "hasCodeExample": false,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-01-03",
+          "title": "Anatomy of High-Signal Context",
+          "objectives": [
+            "Apply the 'minimal set of high-signal tokens' principle to a sample system prompt",
+            "Structure context with sections, XML/Markdown delimiters, and canonical few-shot examples"
+          ],
+          "type": "hands-on",
+          "duration": "22 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        },
+        {
+          "id": "les-01-04",
+          "title": "A Mental Model and Reference Architecture for Context Pipelines",
+          "objectives": [
+            "Diagram the end-to-end context pipeline: ingest, index, retrieve, assemble, generate, observe",
+            "Map OSS and Microsoft tools onto each pipeline stage you will build later"
+          ],
+          "type": "conceptual",
+          "duration": "18 min",
+          "hasCodeExample": false,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 4,
+        "types": ["multiple-choice", "true-false"],
+        "codingChallenge": false
+      }
+    },
+    {
+      "id": "mod-02",
+      "title": "Chunking, Indexing & Embeddings",
+      "description": "The ingestion layer: turning raw corpora into retrievable units with the right chunking, metadata, and embedding strategy.",
+      "duration": "110 min",
+      "lessons": [
+        {
+          "id": "les-02-01",
+          "title": "Chunking Strategies: Fixed, Recursive, Semantic, and Structure-Aware",
+          "objectives": [
+            "Compare fixed-size, recursive, semantic, and document-structure chunking on retrieval quality",
+            "Choose chunk size and overlap for a given document type and embedding model"
+          ],
+          "type": "conceptual",
+          "duration": "20 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-02-02",
+          "title": "Advanced Indexing: Parent-Document, Hierarchical, and Multi-Vector",
+          "objectives": [
+            "Implement parent-document and hierarchical indexing with LlamaIndex",
+            "Explain when summary-index or sentence-window retrieval beats naive top-k"
+          ],
+          "type": "hands-on",
+          "duration": "28 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-02-03",
+          "title": "Embeddings Deep Dive: Models, Dimensions, and Matryoshka",
+          "objectives": [
+            "Evaluate embedding models on cost, dimension, and domain fit using MTEB-style criteria",
+            "Apply Matryoshka/truncated embeddings to trade recall for storage and latency"
+          ],
+          "type": "conceptual",
+          "duration": "22 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        },
+        {
+          "id": "les-02-04",
+          "title": "Vector Stores in Practice: pgvector vs Azure AI Search",
+          "objectives": [
+            "Provision and query a pgvector index and an Azure AI Search vector index for the same corpus",
+            "Compare HNSW/IVF tuning, filtering, and operational trade-offs of OSS vs managed stores"
+          ],
+          "type": "hands-on",
+          "duration": "30 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "code-completion"],
+        "codingChallenge": true
+      }
+    },
+    {
+      "id": "mod-03",
+      "title": "Hybrid Retrieval & Re-ranking",
+      "description": "Combining dense and sparse signals and adding re-rankers to maximize precision before tokens ever reach the model.",
+      "duration": "100 min",
+      "lessons": [
+        {
+          "id": "les-03-01",
+          "title": "Dense + Sparse: BM25, Vectors, and Reciprocal Rank Fusion",
+          "objectives": [
+            "Explain why hybrid search outperforms pure dense retrieval on keyword-heavy queries",
+            "Implement Reciprocal Rank Fusion to merge BM25 and vector result sets"
+          ],
+          "type": "hands-on",
+          "duration": "24 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-03-02",
+          "title": "Cross-Encoder and LLM Re-ranking",
+          "objectives": [
+            "Differentiate bi-encoder retrieval from cross-encoder re-ranking on cost and accuracy",
+            "Add a cross-encoder (e.g., Cohere/BGE reranker) and an LLM re-ranker to a Haystack pipeline"
+          ],
+          "type": "hands-on",
+          "duration": "26 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-03-03",
+          "title": "Azure AI Search Hybrid + Semantic Ranker",
+          "objectives": [
+            "Configure Azure AI Search hybrid queries with the integrated semantic ranker",
+            "Use semantic captions and answers to assemble higher-signal context"
+          ],
+          "type": "hands-on",
+          "duration": "26 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        },
+        {
+          "id": "les-03-04",
+          "title": "Query Transformation: Rewriting, HyDE, and Multi-Query",
+          "objectives": [
+            "Apply query rewriting, HyDE, and multi-query expansion to improve recall",
+            "Measure precision/recall trade-offs introduced by each transformation"
+          ],
+          "type": "hands-on",
+          "duration": "24 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "code-completion"],
+        "codingChallenge": true
+      }
+    },
+    {
+      "id": "mod-04",
+      "title": "Knowledge Graphs & GraphRAG",
+      "description": "Going beyond flat chunks: building knowledge graphs and using Microsoft GraphRAG for holistic, multi-hop reasoning.",
+      "duration": "115 min",
+      "lessons": [
+        {
+          "id": "les-04-01",
+          "title": "Why Baseline RAG Fails: Connecting the Dots",
+          "objectives": [
+            "Identify query classes where baseline vector RAG underperforms (global, multi-hop, thematic)",
+            "Explain how knowledge graphs enable synthesis across disparate documents"
+          ],
+          "type": "conceptual",
+          "duration": "20 min",
+          "hasCodeExample": false,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-04-02",
+          "title": "Building a Knowledge Graph: Entity & Relationship Extraction",
+          "objectives": [
+            "Extract entities, relationships, and claims from a corpus into a graph",
+            "Apply Leiden community detection and generate community summaries"
+          ],
+          "type": "hands-on",
+          "duration": "30 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-04-03",
+          "title": "Microsoft GraphRAG: Global, Local, and DRIFT Search",
+          "objectives": [
+            "Run a GraphRAG index and contrast Global vs Local vs DRIFT vs Basic query modes",
+            "Select the right GraphRAG query mode for a given question type"
+          ],
+          "type": "hands-on",
+          "duration": "32 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-04-04",
+          "title": "Graph Retrieval with OSS: LangChain, LlamaIndex, and Property Graphs",
+          "objectives": [
+            "Build a property-graph index in LlamaIndex over a Neo4j/Apache AGE backend",
+            "Combine vector and graph retrieval into a single hybrid context assembler"
+          ],
+          "type": "hands-on",
+          "duration": "33 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "scenario", "code-completion"],
+        "codingChallenge": true
+      }
+    },
+    {
+      "id": "mod-05",
+      "title": "Agentic Context & Just-in-Time Retrieval",
+      "description": "Tool/function calling, context injection, and agents that retrieve context dynamically rather than stuffing it up front.",
+      "duration": "115 min",
+      "lessons": [
+        {
+          "id": "les-05-01",
+          "title": "Tool & Function Calling as a Context Contract",
+          "objectives": [
+            "Design token-efficient tool schemas with minimal overlap and clear contracts",
+            "Explain how tool results inject and pollute context, and how to bound them"
+          ],
+          "type": "hands-on",
+          "duration": "24 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-05-02",
+          "title": "Just-in-Time Retrieval and Progressive Disclosure",
+          "objectives": [
+            "Implement JIT retrieval using lightweight identifiers (paths, queries, links) loaded at runtime",
+            "Compare pre-computed retrieval vs agentic exploration on latency and accuracy"
+          ],
+          "type": "hands-on",
+          "duration": "28 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-05-03",
+          "title": "Agentic RAG with LangGraph",
+          "objectives": [
+            "Build a LangGraph agent that decides when to retrieve, re-query, or answer",
+            "Add self-correction and grounding checks to a retrieval loop"
+          ],
+          "type": "hands-on",
+          "duration": "32 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-05-04",
+          "title": "Multi-Agent Context Sharing and Sub-Agent Architectures",
+          "objectives": [
+            "Design sub-agent architectures that isolate context and return distilled summaries",
+            "Implement context handoff and shared state across a Semantic Kernel multi-agent system"
+          ],
+          "type": "hands-on",
+          "duration": "31 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "scenario", "code-completion"],
+        "codingChallenge": true
+      }
+    },
+    {
+      "id": "mod-06",
+      "title": "Context Compression, Summarization & Pruning",
+      "description": "Keeping long-horizon agents coherent through compaction, note-taking, and principled token budgeting.",
+      "duration": "100 min",
+      "lessons": [
+        {
+          "id": "les-06-01",
+          "title": "Compaction: Summarize-and-Reinitialize",
+          "objectives": [
+            "Implement context compaction that preserves decisions and discards stale tool output",
+            "Tune a compaction prompt for high recall first, then precision, on real traces"
+          ],
+          "type": "hands-on",
+          "duration": "26 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-06-02",
+          "title": "Retrieval-Time Compression and Contextual Pruning",
+          "objectives": [
+            "Apply contextual compression and extractive filtering to retrieved chunks",
+            "Use sentence-level relevance filtering to cut tokens without losing answers"
+          ],
+          "type": "hands-on",
+          "duration": "26 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        },
+        {
+          "id": "les-06-03",
+          "title": "Structured Note-Taking and Tool-Result Clearing",
+          "objectives": [
+            "Build an external NOTES store the agent reads and writes across turns",
+            "Implement tool-result clearing to reclaim attention budget safely"
+          ],
+          "type": "hands-on",
+          "duration": "24 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-06-04",
+          "title": "Token Budgeting as a First-Class Constraint",
+          "objectives": [
+            "Allocate a fixed token budget across system, tools, retrieval, and history",
+            "Build a budget-aware context assembler that degrades gracefully under pressure"
+          ],
+          "type": "hands-on",
+          "duration": "24 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "code-completion"],
+        "codingChallenge": true
+      }
+    },
+    {
+      "id": "mod-07",
+      "title": "Memory Architectures",
+      "description": "Designing short-term, long-term, episodic, and semantic memory so agents remember across turns and sessions.",
+      "duration": "110 min",
+      "lessons": [
+        {
+          "id": "les-07-01",
+          "title": "A Taxonomy of Agent Memory",
+          "objectives": [
+            "Differentiate working, episodic, semantic, and procedural memory in agent systems",
+            "Map each memory type to a storage and retrieval strategy"
+          ],
+          "type": "conceptual",
+          "duration": "22 min",
+          "hasCodeExample": false,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-07-02",
+          "title": "Long-Term Memory with mem0 and Vector-Backed Stores",
+          "objectives": [
+            "Implement extract-update-retrieve long-term memory with mem0",
+            "Design memory write policies that avoid redundancy and drift"
+          ],
+          "type": "hands-on",
+          "duration": "28 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-07-03",
+          "title": "Memory in Semantic Kernel and Azure",
+          "objectives": [
+            "Build persistent memory using Semantic Kernel connectors over Azure AI Search",
+            "Implement session and user-scoped memory with retention policies"
+          ],
+          "type": "hands-on",
+          "duration": "30 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        },
+        {
+          "id": "les-07-04",
+          "title": "M365 / Copilot Memory Patterns and Grounding",
+          "objectives": [
+            "Analyze how Copilot grounds responses on user, organizational, and Graph context",
+            "Translate enterprise memory and grounding patterns into your own framework design"
+          ],
+          "type": "conceptual",
+          "duration": "20 min",
+          "hasCodeExample": false,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "scenario"],
+        "codingChallenge": false
+      }
+    },
+    {
+      "id": "mod-08",
+      "title": "Evaluation, Observability & Cost",
+      "description": "Measuring context quality and pipeline health: RAGAS metrics, tracing, and cost/latency budgeting — the measurement foundation required before any automatic optimization.",
+      "duration": "105 min",
+      "lessons": [
+        {
+          "id": "les-08-01",
+          "title": "Evaluating Context Pipelines with RAGAS",
+          "objectives": [
+            "Compute faithfulness, answer relevance, context precision, and context recall with RAGAS",
+            "Build a regression eval set to catch retrieval and grounding regressions"
+          ],
+          "type": "hands-on",
+          "duration": "28 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-08-02",
+          "title": "Tracing and Observability for Context Flows",
+          "objectives": [
+            "Instrument a pipeline with OpenTelemetry-based tracing (LangSmith/Phoenix)",
+            "Diagnose a failure by inspecting retrieved chunks, token counts, and tool calls in a trace"
+          ],
+          "type": "hands-on",
+          "duration": "27 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-08-03",
+          "title": "Evaluation and Monitoring in Azure AI Foundry",
+          "objectives": [
+            "Run built-in groundedness and relevance evaluators in Azure AI Foundry",
+            "Set up continuous evaluation and online monitoring for a deployed pipeline"
+          ],
+          "type": "hands-on",
+          "duration": "26 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        },
+        {
+          "id": "les-08-04",
+          "title": "Cost, Latency, and Token Economics",
+          "objectives": [
+            "Model end-to-end cost and latency as a function of retrieval depth and context size",
+            "Apply caching, routing, and budget caps to hit a target cost/latency SLA"
+          ],
+          "type": "hands-on",
+          "duration": "24 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "scenario", "code-completion"],
+        "codingChallenge": true
+      }
+    },
+    {
+      "id": "mod-09",
+      "title": "Structured Outputs & Program Optimization with DSPy",
+      "description": "Treating prompts as programs: structured outputs, typed pipelines, and automatic optimization of context-bearing instructions against the eval metrics established in the previous module.",
+      "duration": "100 min",
+      "lessons": [
+        {
+          "id": "les-09-01",
+          "title": "Structured Outputs and Schema-Constrained Generation",
+          "objectives": [
+            "Enforce JSON-schema / typed outputs to make context flow reliably between components",
+            "Compare structured-output approaches across OpenAI/Azure OpenAI and OSS models"
+          ],
+          "type": "hands-on",
+          "duration": "24 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        },
+        {
+          "id": "les-09-02",
+          "title": "DSPy Signatures, Modules, and Compilers",
+          "objectives": [
+            "Express a RAG pipeline as DSPy signatures and modules instead of hand-written prompts",
+            "Explain how DSPy separates program logic from prompt wording"
+          ],
+          "type": "hands-on",
+          "duration": "28 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-09-03",
+          "title": "Optimizing Prompts and Few-Shot Context Automatically",
+          "objectives": [
+            "Use DSPy optimizers (e.g., MIPRO/bootstrap) with a RAGAS-style metric to compile high-signal few-shot context",
+            "Evaluate optimized vs hand-tuned pipelines on a held-out set"
+          ],
+          "type": "hands-on",
+          "duration": "28 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-09-04",
+          "title": "Designing Typed Context Contracts Between Components",
+          "objectives": [
+            "Define typed interfaces for retrieval, compression, and generation stages",
+            "Refactor a brittle prompt chain into a typed, testable context program"
+          ],
+          "type": "hands-on",
+          "duration": "20 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "code-completion"],
+        "codingChallenge": true
+      }
+    },
+    {
+      "id": "mod-10",
+      "title": "Security, Privacy & Governance",
+      "description": "Defending context pipelines against prompt injection and data leakage while meeting governance and PII requirements.",
+      "duration": "95 min",
+      "lessons": [
+        {
+          "id": "les-10-01",
+          "title": "Prompt Injection and Data Exfiltration Threat Models",
+          "objectives": [
+            "Classify direct and indirect prompt injection attacks against RAG and agents",
+            "Trace how retrieved or tool-returned content can hijack agent behavior"
+          ],
+          "type": "conceptual",
+          "duration": "22 min",
+          "hasCodeExample": false,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-10-02",
+          "title": "Defenses: Isolation, Spotlighting, and Guardrails",
+          "objectives": [
+            "Apply input/output guardrails, content spotlighting, and least-privilege tool design",
+            "Implement Azure AI Content Safety prompt-shields plus an OSS guardrail layer"
+          ],
+          "type": "hands-on",
+          "duration": "27 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-10-03",
+          "title": "PII, Redaction, and Data Governance",
+          "objectives": [
+            "Detect and redact PII before indexing and before context assembly",
+            "Enforce document-level access control and data-residency constraints in retrieval"
+          ],
+          "type": "hands-on",
+          "duration": "25 min",
+          "hasCodeExample": true,
+          "hasDiagram": false
+        },
+        {
+          "id": "les-10-04",
+          "title": "Responsible AI and Enterprise Governance",
+          "objectives": [
+            "Map a context pipeline to NIST AI RMF and Microsoft Responsible AI controls",
+            "Design an auditability and logging strategy for regulated deployments"
+          ],
+          "type": "conceptual",
+          "duration": "21 min",
+          "hasCodeExample": false,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 5,
+        "types": ["multiple-choice", "scenario", "true-false"],
+        "codingChallenge": false
+      }
+    },
+    {
+      "id": "mod-11",
+      "title": "Capstone: Build a Reference Context-Engineering Framework",
+      "description": "Synthesize the entire course by designing and implementing a modular, observable, secure context-engineering framework spanning OSS and Microsoft tooling.",
+      "duration": "180 min",
+      "lessons": [
+        {
+          "id": "les-11-01",
+          "title": "Architecture and Interface Design",
+          "objectives": [
+            "Design pluggable interfaces for ingestion, retrieval, compression, memory, and assembly",
+            "Justify each OSS vs Microsoft component choice against cost, control, and compliance"
+          ],
+          "type": "hands-on",
+          "duration": "40 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-11-02",
+          "title": "Implementing the Core: Hybrid + Graph Retrieval and a Budget-Aware Assembler",
+          "objectives": [
+            "Implement a retriever that fuses vector, hybrid, and graph results behind one interface",
+            "Build a token-budget-aware context assembler with compaction and pruning hooks"
+          ],
+          "type": "hands-on",
+          "duration": "50 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-11-03",
+          "title": "Adding Memory, Agentic Orchestration, and Guardrails",
+          "objectives": [
+            "Wire long-term memory and a LangGraph/Semantic Kernel agent loop into the framework",
+            "Integrate injection guardrails, PII redaction, and access control into the request path"
+          ],
+          "type": "hands-on",
+          "duration": "45 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        },
+        {
+          "id": "les-11-04",
+          "title": "Evaluation, Hardening, and Capstone Review",
+          "objectives": [
+            "Wrap the framework with RAGAS evals, tracing, and an Azure AI Foundry eval gate",
+            "Critique your design against the full course rubric and plan production hardening"
+          ],
+          "type": "hands-on",
+          "duration": "45 min",
+          "hasCodeExample": true,
+          "hasDiagram": true
+        }
+      ],
+      "quiz": {
+        "questionCount": 6,
+        "types": ["scenario", "coding-challenge", "multiple-choice"],
+        "codingChallenge": true
+      }
+    }
+  ]
+}

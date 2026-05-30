@@ -1,0 +1,106 @@
+{
+  "moduleId": "mod-11",
+  "quizTitle": "Check: Capstone — Building the Reference Framework",
+  "questions": [
+    {
+      "id": "q-11-01",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Why define the framework as five typed Protocols (Ingestor, Retriever, Compressor, MemoryStore, Assembler) that communicate only through contracts?",
+      "options": [
+        { "id": "a", "text": "It delivers substitutability (swap implementations freely), testability (unit-test each seam with fabricated typed inputs), and observability (wrap each seam in a trace span) — and it keeps OSS-vs-Microsoft choices reversible.", "correct": true },
+        { "id": "b", "text": "It permanently locks you into a single vendor for every stage.", "correct": false },
+        { "id": "c", "text": "It removes the need for any evaluation or tracing.", "correct": false },
+        { "id": "d", "text": "It lets stages reach into each other's internals more conveniently.", "correct": false }
+      ],
+      "explanation": "Correct: the framework IS its interfaces — typed contracts give substitutability, testability, and observability, and make every implementation choice reversible. (b) is the opposite; Protocols make swapping easy. (c) is wrong — interfaces are where you attach trace spans and where eval-grounded swaps happen. (d) violates the cardinal rule: stages communicate only through contracts, never via internals. Invariants (token budget, ACL groups) are encoded in the contracts themselves.",
+      "relatedLesson": "les-11-01"
+    },
+    {
+      "id": "q-11-02",
+      "type": "scenario",
+      "difficulty": "medium",
+      "question": "You must deploy the framework for a regulated bank: strict data residency, low operational headcount, but very high retrieval volume where per-query cost matters. For embeddings, retrieval, generation, and guardrails, justify an OSS-vs-Microsoft choice per stage using the cost/control/compliance axes.",
+      "rubric": [
+        "Generation: Azure OpenAI for the compliance boundary, SLA, and integrated content safety.",
+        "Guardrails: Azure AI Content Safety prompt shields (maintained), optionally an OSS rail for bank-specific policy.",
+        "High-volume retrieval: weighs pgvector/Qdrant (lower cost at scale, full control) against Azure AI Search (managed hybrid + security trimming, strong compliance story) given the cost-vs-ops tension.",
+        "Embeddings: Azure OpenAI (in the compliance boundary) vs self-hosted OSS (no per-token cost, full data control) given residency.",
+        "Stresses every choice sits behind a Protocol, so decisions are reversible; a hybrid stack is defensible."
+      ],
+      "sampleAnswer": "Generation and guardrails I'd keep on Microsoft: Azure OpenAI gives me the compliance boundary, an SLA, and integrated content safety, and Azure Content Safety prompt shields are maintained for me — low headcount wins here. Retrieval is the interesting one: at very high volume, per-query cost pushes toward self-hosted pgvector or Qdrant for control and cost, but Azure AI Search's managed hybrid plus security trimming is a strong compliance story for regulated data, so I'd benchmark both and likely run Azure AI Search for the sensitive corpus and pgvector for high-volume non-sensitive retrieval. Embeddings could be Azure (inside the compliance boundary) or self-hosted to kill per-token cost, decided by residency rules. Because each stage is behind a Protocol, none of these are one-way doors.",
+      "pitfalls": [
+        "Picking a vector database first without weighing compliance, cost, and control together.",
+        "Treating the OSS-vs-Microsoft decision as irreversible instead of a swap behind an interface."
+      ],
+      "explanation": "Each stage is chosen on cost/control/compliance. Use Microsoft where compliance and operational burden dominate (generation, content safety, search for regulated data) and OSS where cost-at-scale and control dominate (self-hosted embeddings, pgvector). Protocols keep every choice reversible — the entire point of interface-first design.",
+      "relatedLesson": "les-11-01"
+    },
+    {
+      "id": "q-11-03",
+      "type": "ordering",
+      "difficulty": "medium",
+      "question": "Order the security/processing nodes as they should appear on the agent's request path so guardrails are structurally unavoidable.",
+      "items": [
+        { "id": "s1", "text": "Input guardrail / prompt shields — scan the query and retrieved docs for injection.", "correctPosition": 1 },
+        { "id": "s2", "text": "ACL-scoped retrieval — security trimming by the caller's user_groups.", "correctPosition": 2 },
+        { "id": "s3", "text": "Spotlighted assembly — delimit retrieved content as untrusted DATA.", "correctPosition": 3 },
+        { "id": "s4", "text": "Least-privilege generation — the agent runs with only its minimal tools.", "correctPosition": 4 },
+        { "id": "s5", "text": "Output guardrail + PII redaction — before the response leaves.", "correctPosition": 5 }
+      ],
+      "explanation": "The request path runs input shield, then ACL-scoped retrieval, then spotlighted assembly, then least-privilege generation, then output filter + redaction. Implemented as graph nodes, these controls are unavoidable (you cannot route around them) and observable (each emits a span/verdict into the audit trail). The same principle applies to memory: redact before writing, so long-term memory never becomes a PII reservoir.",
+      "relatedLesson": "les-11-03"
+    },
+    {
+      "id": "q-11-04",
+      "type": "multiple-choice",
+      "difficulty": "hard",
+      "question": "In the fused Retriever, why run graph traversal only when a router flags a multi-hop query, and what fuses the vector/BM25/graph result lists?",
+      "options": [
+        { "id": "a", "text": "Graph traversal adds real latency and cost, so route it by need; Reciprocal Rank Fusion merges the ranked lists (no comparable scores needed), and then a cross-encoder re-ranks the merged set.", "correct": true },
+        { "id": "b", "text": "Graph runs on every query because it is free, and the lists are fused by averaging their raw scores.", "correct": false },
+        { "id": "c", "text": "BM25 and graph results cannot be combined with vector results at all.", "correct": false },
+        { "id": "d", "text": "The token-budget invariant is enforced inside the retriever rather than the assembler.", "correct": false }
+      ],
+      "explanation": "Correct: graph adds cost/latency, so the router fuses it only for multi-hop questions; RRF merges rankings without needing comparable scores, then a cross-encoder re-ranks. (b) is wrong on both counts — graph is not free, and raw-score averaging fails because the methods' scores aren't comparable (that's why RRF exists). (c) contradicts the whole fused-retriever design. (d) misplaces the budget invariant — that belongs in the Assembler.",
+      "relatedLesson": "les-11-02"
+    },
+    {
+      "id": "q-11-05",
+      "type": "scenario",
+      "difficulty": "hard",
+      "question": "Your framework retrieves, remembers, orchestrates, and defends, and it passes its RAGAS regression gate. A stakeholder asks: \"Is it production-ready?\" Give the senior answer — what is solid, and what hardening is still required before GA?",
+      "rubric": [
+        "Names what is solid/gated: fused + re-ranked retrieval, security on the request path, a RAGAS regression gate plus per-stage tracing.",
+        "Load and latency testing under realistic concurrency.",
+        "Cost monitoring with per-query budgets and alerts.",
+        "Graceful degradation / fallbacks if the re-ranker or graph store is down.",
+        "A live red-team pass with injection payloads against the deployed guardrails.",
+        "Data lifecycle automation (retention, deletion, residency) and audit-trail completeness.",
+        "Explicitly refuses an unqualified 'yes' and sequences the remaining gaps."
+      ],
+      "sampleAnswer": "No, not unqualified. What's solid: retrieval is fused and re-ranked, security controls are nodes on the request path, and I have a RAGAS regression gate plus per-stage tracing, so quality and provenance are covered. What's still missing before GA: load and latency testing under realistic concurrency; cost monitoring with per-query budgets and alerts; graceful degradation so a downed re-ranker or graph store falls back to a simpler path instead of failing; a live red-team pass firing injection payloads at the deployed guardrails; and data-lifecycle automation for retention, deletion, and residency, plus audit-trail completeness for review. I'd sequence those as the hardening backlog. Naming the gaps is the honest senior move — every prototype has them.",
+      "pitfalls": [
+        "Claiming production-ready with no load test or live red-team.",
+        "Listing only technical features and ignoring governance and hardening."
+      ],
+      "explanation": "The senior answer never gives an unqualified yes: it states what is gated by evals and what hardening remains — load/latency tests, cost monitoring, graceful degradation, live red-teaming, and data-lifecycle automation. A system you can critique rigorously against every module's rubric is one you can actually ship.",
+      "relatedLesson": "les-11-04"
+    },
+    {
+      "id": "q-11-06",
+      "type": "coding-challenge",
+      "difficulty": "hard",
+      "question": "Implement a release gate that runs the full agent over a regression set, scores it, and blocks the release (returns False) if ANY metric falls below its SLA threshold. Evaluate the full end-to-end agent, not an isolated component.",
+      "starterCode": "SLA = {\"faithfulness\": 0.85, \"answer_relevancy\": 0.80, \"context_recall\": 0.75}\n\ndef run_release_gate(regression_set, run_agent, score_metrics):\n    \"\"\"regression_set: list of dicts with 'question', 'groups', 'ground_truth'.\n    run_agent(example) -> dict with 'answer' and 'context'.\n    score_metrics(rows) -> dict metric_name -> score in [0, 1].\n    Return True only if every SLA metric meets its threshold.\"\"\"\n    pass",
+      "solutionCode": "SLA = {\"faithfulness\": 0.85, \"answer_relevancy\": 0.80, \"context_recall\": 0.75}\n\ndef run_release_gate(regression_set, run_agent, score_metrics):\n    rows = {\"question\": [], \"answer\": [], \"contexts\": [], \"ground_truth\": []}\n    for ex in regression_set:\n        out = run_agent(ex)                       # run the FULL agent\n        rows[\"question\"].append(ex[\"question\"])\n        rows[\"answer\"].append(out[\"answer\"])\n        rows[\"contexts\"].append(out[\"context\"].split(\"\\n\\n\"))\n        rows[\"ground_truth\"].append(ex[\"ground_truth\"])\n    scores = score_metrics(rows)\n    failed = {m: scores[m] for m, th in SLA.items() if scores[m] < th}\n    if failed:\n        print(f\"GATE FAILED below SLA: {failed}\")\n        return False\n    print(f\"GATE PASSED: {dict(scores)}\")\n    return True",
+      "hints": [
+        "Run each regression example through the whole agent (guardrails, retrieval, memory, generation) so you gate the real request path, not a component in isolation.",
+        "Collect question/answer/contexts/ground_truth rows, then score them in one batch.",
+        "Fail the gate if any metric is below its SLA threshold; in CI you would wire this to sys.exit(0 if passed else 1) and pair it with Foundry continuous eval on live traffic."
+      ],
+      "explanation": "The gate evaluates the full end-to-end agent against versioned SLA thresholds and blocks any sub-SLA release, turning evaluation into a hard release control. Pair the pre-release gate with Azure AI Foundry continuous evaluation on live traffic so the same SLA is enforced before deploy and continuously after.",
+      "relatedLesson": "les-11-04"
+    }
+  ]
+}

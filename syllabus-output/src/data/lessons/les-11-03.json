@@ -1,0 +1,71 @@
+{
+  "lessonId": "les-11-03",
+  "title": "Adding Memory, Agentic Orchestration, and Guardrails",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "A retriever and assembler answer a single question. A *system* remembers across turns, decides when to retrieve versus answer directly, can take multiple steps to solve hard queries, and is hardened against attack on every request. This lesson wires three more modules into the framework: long-term memory (Module 7), an agentic orchestration loop (Module 5) built with LangGraph or Semantic Kernel, and the security controls (Module 10) integrated *into the request path* rather than bolted on the side. After this, the framework is no longer a pipeline — it is an agent."
+      },
+      {
+        "type": "concept",
+        "heading": "Memory and Agentic Orchestration",
+        "body": "Two upgrades turn the linear pipeline into an adaptive agent. **Memory** (the `MemoryStore` interface from 11-01) gives the system continuity: short-term memory holds the current conversation (recent turns, injected into the assembler), while long-term memory (Module 7, e.g. mem0 or a vector-backed store) persists durable facts about the user and prior sessions, retrieved and added to context when relevant. The assembler already reserves budget for it. **Agentic orchestration** (Module 5) replaces the fixed retrieve→answer flow with a *loop* that decides what to do: a graph of nodes — route, retrieve, grade-relevance, generate, reflect — where the model can choose to retrieve again with a rewritten query if the first results were poor, or answer directly if no retrieval is needed. **LangGraph** models this as an explicit state machine (nodes + conditional edges), giving you a debuggable, resumable graph; **Semantic Kernel** offers the same with planners and a tighter Microsoft/Azure integration. Either way, the framework's stages (retriever, compressor, assembler) become *nodes the agent orchestrates*, and the agent's state carries the query, retrieved context, memory, and a step counter (with a budget cap from Module 8.4 to bound retries).",
+        "keyPoint": "Memory adds continuity (short + long term via MemoryStore); an agentic loop (LangGraph/Semantic Kernel) orchestrates the framework's stages as nodes with bounded retries.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "stateDiagram-v2\n    [*] --> Route\n    Route --> Generate: no retrieval needed\n    Route --> Retrieve: needs context\n    Retrieve --> Grade\n    Grade --> Assemble: relevant\n    Grade --> Rewrite: poor results\n    Rewrite --> Retrieve: retry (capped)\n    Assemble --> Generate\n    Generate --> Reflect\n    Reflect --> [*]: good\n    Reflect --> Rewrite: needs more (capped)\n    note right of Rewrite: retry budget cap\\n(Module 8.4)"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "A LangGraph Agent Loop With Guardrails in the Request Path",
+        "language": "python",
+        "code": "from langgraph.graph import StateGraph, END\nfrom typing import TypedDict\n\nclass AgentState(TypedDict):\n    query: str; user_groups: list[str]; session: str; user: str\n    context: str; answer: str; steps: int\n\ndef guard_input(s: AgentState):                     # SECURITY in the request path\n    docs_preview = retriever_preview(s[\"query\"])\n    if prompt_shield(s[\"query\"], docs_preview):     # Module 10.2 injection check\n        return {\"answer\": \"Blocked: injection detected.\", \"steps\": 99}\n    return {}\n\ndef retrieve(s: AgentState):\n    res = framework.retriever.retrieve(s[\"query\"], s[\"user_groups\"])  # ACL-scoped\n    ctx = framework.compressor.compress(res, budget=6000)\n    mem = framework.memory.read(s[\"session\"], s[\"user\"])             # Module 7\n    prompt = framework.assembler.assemble(s[\"query\"], ctx, mem)\n    return {\"context\": prompt.context, \"steps\": s[\"steps\"] + 1}\n\ndef generate(s: AgentState):\n    raw = call_llm(s[\"query\"], s[\"context\"])\n    safe = redact(output_guardrail(raw))            # Module 10.2/10.3 output filter\n    framework.memory.write(s[\"session\"], s[\"user\"], f\"Q:{s['query']} A:{safe}\")\n    return {\"answer\": safe}\n\ndef should_retry(s: AgentState):                    # bounded loop (Module 8.4)\n    return \"retrieve\" if relevance_low(s[\"context\"]) and s[\"steps\"] < 3 else \"generate\"\n\ng = StateGraph(AgentState)\nfor name, fn in [(\"guard\", guard_input), (\"retrieve\", retrieve), (\"generate\", generate)]:\n    g.add_node(name, fn)\ng.set_entry_point(\"guard\")\ng.add_edge(\"guard\", \"retrieve\")\ng.add_conditional_edges(\"retrieve\", should_retry, {\"retrieve\": \"retrieve\", \"generate\": \"generate\"})\ng.add_edge(\"generate\", END)\nagent = g.compile()",
+        "annotations": [
+          { "line": 8, "note": "Guardrails are a NODE in the graph, not an external wrapper — security lives inside the request path so every request is screened by construction." },
+          { "line": 15, "note": "Retrieval passes user_groups for security trimming (Module 10.3); memory is read and fed to the assembler, integrating Modules 7 and 11-02." },
+          { "line": 27, "note": "should_retry caps retries at 3 — the budget cap from Module 8.4 that prevents an agent loop from running (and costing) unbounded." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Integrating Guardrails Into the Request Path",
+        "body": "The critical design choice from Module 10 is *where* security lives: not as a decorator someone might forget, but as **nodes inside the agent graph** that every request must traverse. The request path becomes: **input guardrail** (prompt shields scan query + retrieved docs for injection, lesson 10.2) → **ACL-scoped retrieval** (security trimming by `user_groups`, lesson 10.3) → **spotlighted assembly** (retrieved content delimited as untrusted data) → **least-privilege generation** (the agent has only the minimal tools) → **output guardrail + redaction** (filter unsafe content and mask any PII before the response leaves, lessons 10.2/10.3). Because these are graph nodes, they are *unavoidable* — you cannot accidentally route around them — and they are *observable*, each emitting a span and a verdict into the audit trail (Module 10.4). This is defense in depth made structural: the same orchestration graph that makes the agent capable also makes it secure, because every capability (retrieve, generate, use a tool) is gated by a control on the path to it. Memory writes are similarly governed — you redact before persisting, so long-term memory never becomes a PII reservoir.",
+        "keyPoint": "Guardrails are graph nodes on the request path (input shield → ACL retrieval → spotlight → least-privilege gen → output filter+redact), making security unavoidable and observable."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Critical**: Redact before *writing* to memory, not just before responding. Long-term memory persists across sessions; an unredacted PII fact written once leaks on every future retrieval. The memory write node must apply the same redaction as the output path (Module 10.3)."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Always cap the agent loop with a step budget. An unbounded retry-on-poor-results loop is both a cost runaway (Module 8.4) and a DoS vector. The `steps < 3` guard is non-negotiable in production — make the cap configurable but never absent."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: When describing an agentic RAG system, emphasize that guardrails and access control are *nodes in the orchestration graph*, not external middleware. Security that is structurally on the request path, observable, and unavoidable is a far stronger answer than 'we add a content filter.'"
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Memory (short + long term via MemoryStore) gives continuity; an agentic loop orchestrates the framework's stages as nodes.",
+          "LangGraph (explicit state machine) or Semantic Kernel (Azure-integrated) model the retrieve/grade/generate/reflect loop with bounded retries.",
+          "Guardrails belong inside the request path as graph nodes — input shield, ACL retrieval, spotlighting, least-privilege gen, output filter+redact.",
+          "Cap the agent loop with a step budget, and redact before writing to memory so long-term memory never becomes a PII reservoir."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "45 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["agentic orchestration", "LangGraph state machine", "Semantic Kernel", "short vs long-term memory", "guardrails in request path", "bounded agent loop"],
+    "nextLesson": "les-11-04"
+  }
+}

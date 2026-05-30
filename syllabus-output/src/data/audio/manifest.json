@@ -1,0 +1,1960 @@
+{
+  "provider": "edge-tts",
+  "voice": "en-US-AriaNeural",
+  "generatedAt": "2026-05-30T04:10:34.701Z",
+  "totalLessons": 44,
+  "totalDuration": 13244,
+  "lessons": [
+    {
+      "lessonId": "les-01-01",
+      "title": "From Prompt Engineering to Context Engineering",
+      "audioFile": "/audio/les-01-01.mp3",
+      "subtitleFile": "/audio/les-01-01.vtt",
+      "duration": 339,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 39.1,
+          "title": "Prompt Engineering vs. Context Engineering",
+          "type": "concept"
+        },
+        {
+          "start": 103.9,
+          "title": "The Full Context State",
+          "type": "concept"
+        },
+        {
+          "start": 186.3,
+          "title": "Single-Turn vs. Multi-Turn Agentic Settings",
+          "type": "concept"
+        },
+        {
+          "start": 246,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 275.6,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 298.5,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-01-02",
+      "title": "The Attention Budget, Context Rot, and Diminishing Returns",
+      "audioFile": "/audio/les-01-02.mp3",
+      "subtitleFile": "/audio/les-01-02.vtt",
+      "duration": 278,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 32.5,
+          "title": "Why Attention Is a Budget, Not a Container",
+          "type": "concept"
+        },
+        {
+          "start": 95.3,
+          "title": "Context Rot: What the Benchmarks Show",
+          "type": "concept"
+        },
+        {
+          "start": 159.9,
+          "title": "Diminishing Returns and the Curation Imperative",
+          "type": "concept"
+        },
+        {
+          "start": 204.2,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 226.2,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 244.7,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-01-03",
+      "title": "Anatomy of High-Signal Context",
+      "audioFile": "/audio/les-01-03.mp3",
+      "subtitleFile": "/audio/les-01-03.vtt",
+      "duration": 234,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 30.7,
+          "title": "The Minimal High-Signal Set",
+          "type": "concept"
+        },
+        {
+          "start": 79.5,
+          "title": "Structuring a System Prompt with Delimiters",
+          "type": "code-example"
+        },
+        {
+          "start": 106.3,
+          "title": "XML vs. Markdown Delimiters and Canonical Examples",
+          "type": "concept"
+        },
+        {
+          "start": 163,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 182.8,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 201.6,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-01-04",
+      "title": "A Mental Model and Reference Architecture for Context Pipelines",
+      "audioFile": "/audio/les-01-04.mp3",
+      "subtitleFile": "/audio/les-01-04.vtt",
+      "duration": 290,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 26.1,
+          "title": "The Six-Stage Context Pipeline",
+          "type": "concept"
+        },
+        {
+          "start": 95.1,
+          "title": "Mapping OSS and Microsoft Tools onto the Stages",
+          "type": "concept"
+        },
+        {
+          "start": 163.7,
+          "title": "Why 'Assemble' Is the Center of Gravity",
+          "type": "concept"
+        },
+        {
+          "start": 214.9,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 238.1,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 257.6,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-02-01",
+      "title": "Chunking Strategies: Fixed, Recursive, Semantic, and Structure-Aware",
+      "audioFile": "/audio/les-02-01.mp3",
+      "subtitleFile": "/audio/les-02-01.vtt",
+      "duration": 283,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 34.6,
+          "title": "Four Families of Chunking",
+          "type": "concept"
+        },
+        {
+          "start": 110.6,
+          "title": "Recursive and Structure-Aware Chunking in LangChain",
+          "type": "code-example"
+        },
+        {
+          "start": 139.9,
+          "title": "Choosing Chunk Size and Overlap",
+          "type": "concept"
+        },
+        {
+          "start": 214,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 233,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 250.9,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-02-02",
+      "title": "Advanced Indexing: Parent-Document, Hierarchical, and Multi-Vector",
+      "audioFile": "/audio/les-02-02.mp3",
+      "subtitleFile": "/audio/les-02-02.vtt",
+      "duration": 252,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 31.8,
+          "title": "Decoupling Retrieval Units from Context Units",
+          "type": "concept"
+        },
+        {
+          "start": 101.3,
+          "title": "Parent-Document Retrieval with LlamaIndex",
+          "type": "code-example"
+        },
+        {
+          "start": 127.1,
+          "title": "When Each Strategy Beats Naive Top-K",
+          "type": "concept"
+        },
+        {
+          "start": 187,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 204,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 222.9,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-02-03",
+      "title": "Embeddings Deep Dive: Models, Dimensions, and Matryoshka",
+      "audioFile": "/audio/les-02-03.mp3",
+      "subtitleFile": "/audio/les-02-03.vtt",
+      "duration": 328,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 34.2,
+          "title": "Reading MTEB Without Being Fooled By It",
+          "type": "concept"
+        },
+        {
+          "start": 99.7,
+          "title": "Dimensions, Cost, and Domain Fit",
+          "type": "concept"
+        },
+        {
+          "start": 165.5,
+          "title": "Matryoshka / Truncated Embeddings: One Model, Many Budgets",
+          "type": "code-example"
+        },
+        {
+          "start": 193.9,
+          "title": "The Matryoshka Trade-off in Practice",
+          "type": "concept"
+        },
+        {
+          "start": 262.9,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 280.5,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 296.7,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-02-04",
+      "title": "Vector Stores in Practice: pgvector vs Azure AI Search",
+      "audioFile": "/audio/les-02-04.mp3",
+      "subtitleFile": "/audio/les-02-04.vtt",
+      "duration": 285,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 34.2,
+          "title": "The Two Philosophies",
+          "type": "concept"
+        },
+        {
+          "start": 103.6,
+          "title": "The Same Query in pgvector and Azure AI Search",
+          "type": "code-example"
+        },
+        {
+          "start": 136.1,
+          "title": "HNSW vs. IVF and the Filtering Gotcha",
+          "type": "concept"
+        },
+        {
+          "start": 210.8,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 233,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 250.5,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-03-01",
+      "title": "Dense + Sparse: BM25, Vectors, and Reciprocal Rank Fusion",
+      "audioFile": "/audio/les-03-01.mp3",
+      "subtitleFile": "/audio/les-03-01.vtt",
+      "duration": 281,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 40,
+          "title": "Why Dense and Sparse Fail Differently",
+          "type": "concept"
+        },
+        {
+          "start": 107.8,
+          "title": "Reciprocal Rank Fusion: Combining Without Calibration",
+          "type": "concept"
+        },
+        {
+          "start": 182.3,
+          "title": "Implementing RRF Over BM25 and Vector Results",
+          "type": "code-example"
+        },
+        {
+          "start": 210.2,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 230.6,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 250.6,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-03-02",
+      "title": "Cross-Encoder and LLM Re-ranking",
+      "audioFile": "/audio/les-03-02.mp3",
+      "subtitleFile": "/audio/les-03-02.vtt",
+      "duration": 280,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 33.8,
+          "title": "Bi-Encoders vs. Cross-Encoders",
+          "type": "concept"
+        },
+        {
+          "start": 111.2,
+          "title": "Adding a Cross-Encoder and an LLM Re-ranker in Haystack",
+          "type": "code-example"
+        },
+        {
+          "start": 143.1,
+          "title": "LLM Re-ranking and When It's Worth It",
+          "type": "concept"
+        },
+        {
+          "start": 214.5,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 233,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 249.7,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-03-03",
+      "title": "Azure AI Search Hybrid + Semantic Ranker",
+      "audioFile": "/audio/les-03-03.mp3",
+      "subtitleFile": "/audio/les-03-03.vtt",
+      "duration": 278,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 33.9,
+          "title": "Three Layers in One Query",
+          "type": "concept"
+        },
+        {
+          "start": 100.3,
+          "title": "Hybrid + Semantic Query with Captions and Answers",
+          "type": "code-example"
+        },
+        {
+          "start": 127.1,
+          "title": "Turning Captions and Answers into Higher-Signal Context",
+          "type": "concept"
+        },
+        {
+          "start": 200.4,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 221.1,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 241.6,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-03-04",
+      "title": "Query Transformation: Rewriting, HyDE, and Multi-Query",
+      "audioFile": "/audio/les-03-04.mp3",
+      "subtitleFile": "/audio/les-03-04.vtt",
+      "duration": 283,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 37.5,
+          "title": "Three Transformations and the Problems They Solve",
+          "type": "concept"
+        },
+        {
+          "start": 116,
+          "title": "HyDE and Multi-Query with LangChain",
+          "type": "code-example"
+        },
+        {
+          "start": 143.7,
+          "title": "Measuring the Precision/Recall Trade-off",
+          "type": "concept"
+        },
+        {
+          "start": 212.8,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 230.7,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 250.3,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-04-01",
+      "title": "Why Baseline RAG Fails: Connecting the Dots",
+      "audioFile": "/audio/les-04-01.mp3",
+      "subtitleFile": "/audio/les-04-01.vtt",
+      "duration": 326,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 36.6,
+          "title": "The Query Classes Baseline RAG Cannot Reach",
+          "type": "concept"
+        },
+        {
+          "start": 112.5,
+          "title": "How Knowledge Graphs Connect the Dots",
+          "type": "concept"
+        },
+        {
+          "start": 182.7,
+          "title": "When Not to Reach for a Graph",
+          "type": "concept"
+        },
+        {
+          "start": 252.2,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 273.7,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 291.1,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-04-02",
+      "title": "Building a Knowledge Graph: Entity & Relationship Extraction",
+      "audioFile": "/audio/les-04-02.mp3",
+      "subtitleFile": "/audio/les-04-02.vtt",
+      "duration": 286,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 42.8,
+          "title": "The Extraction Pipeline",
+          "type": "concept"
+        },
+        {
+          "start": 116.9,
+          "title": "Structured Entity & Relationship Extraction",
+          "type": "code-example"
+        },
+        {
+          "start": 142.3,
+          "title": "Leiden Communities and Hierarchical Summaries",
+          "type": "concept"
+        },
+        {
+          "start": 211.1,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 233.2,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 253.4,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-04-03",
+      "title": "Microsoft GraphRAG: Global, Local, and DRIFT Search",
+      "audioFile": "/audio/les-04-03.mp3",
+      "subtitleFile": "/audio/les-04-03.vtt",
+      "duration": 274,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 33.1,
+          "title": "Four Query Modes, Four Question Shapes",
+          "type": "concept"
+        },
+        {
+          "start": 107.9,
+          "title": "Indexing and Querying with Microsoft GraphRAG",
+          "type": "code-example"
+        },
+        {
+          "start": 135.3,
+          "title": "Choosing the Mode (and Its Cost)",
+          "type": "concept"
+        },
+        {
+          "start": 204,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 222.1,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 241.9,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-04-04",
+      "title": "Graph Retrieval with OSS: LangChain, LlamaIndex, and Property Graphs",
+      "audioFile": "/audio/les-04-04.mp3",
+      "subtitleFile": "/audio/les-04-04.vtt",
+      "duration": 285,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 39.2,
+          "title": "Property Graphs and Their Backends",
+          "type": "concept"
+        },
+        {
+          "start": 106.9,
+          "title": "Hybrid Vector + Graph Retrieval in LlamaIndex",
+          "type": "code-example"
+        },
+        {
+          "start": 139.6,
+          "title": "Fusing Graph and Vector into One Context Assembler",
+          "type": "concept"
+        },
+        {
+          "start": 210.5,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 228.8,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 251.6,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-05-01",
+      "title": "Tool & Function Calling as a Context Contract",
+      "audioFile": "/audio/les-05-01.mp3",
+      "subtitleFile": "/audio/les-05-01.vtt",
+      "duration": 281,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 38.7,
+          "title": "The Schema Is Always-On Context",
+          "type": "concept"
+        },
+        {
+          "start": 109.3,
+          "title": "Designing a Bounded, Token-Efficient Tool",
+          "type": "code-example"
+        },
+        {
+          "start": 138.5,
+          "title": "Bounding Tool Results So They Don't Pollute",
+          "type": "concept"
+        },
+        {
+          "start": 205.5,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 227.1,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 248.1,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-05-02",
+      "title": "Just-in-Time Retrieval and Progressive Disclosure",
+      "audioFile": "/audio/les-05-02.mp3",
+      "subtitleFile": "/audio/les-05-02.vtt",
+      "duration": 282,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 38.7,
+          "title": "Pre-Computed vs. Agentic Retrieval",
+          "type": "concept"
+        },
+        {
+          "start": 114.3,
+          "title": "Progressive Disclosure with Lightweight Identifiers",
+          "type": "code-example"
+        },
+        {
+          "start": 139.9,
+          "title": "When JIT Wins and When It Hurts",
+          "type": "concept"
+        },
+        {
+          "start": 213.7,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 234.1,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 248.1,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-05-03",
+      "title": "Agentic RAG with LangGraph",
+      "audioFile": "/audio/les-05-03.mp3",
+      "subtitleFile": "/audio/les-05-03.vtt",
+      "duration": 261,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 35.4,
+          "title": "Retrieval as a Graph of Decisions",
+          "type": "concept"
+        },
+        {
+          "start": 102.4,
+          "title": "A Self-Correcting Retrieval Loop in LangGraph",
+          "type": "code-example"
+        },
+        {
+          "start": 132.2,
+          "title": "Grounding Checks and Self-Correction",
+          "type": "concept"
+        },
+        {
+          "start": 197,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 214.5,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 231.1,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-05-04",
+      "title": "Multi-Agent Context Sharing and Sub-Agent Architectures",
+      "audioFile": "/audio/les-05-04.mp3",
+      "subtitleFile": "/audio/les-05-04.vtt",
+      "duration": 273,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 33.9,
+          "title": "Context Isolation via Sub-Agents",
+          "type": "concept"
+        },
+        {
+          "start": 101.6,
+          "title": "Orchestrator + Sub-Agents in Semantic Kernel",
+          "type": "code-example"
+        },
+        {
+          "start": 130.5,
+          "title": "Context Handoff and Shared State",
+          "type": "concept"
+        },
+        {
+          "start": 203.6,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 222.9,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 242.6,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-06-01",
+      "title": "Compaction: Summarize-and-Reinitialize",
+      "audioFile": "/audio/les-06-01.mp3",
+      "subtitleFile": "/audio/les-06-01.vtt",
+      "duration": 266,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 34.2,
+          "title": "What Compaction Is",
+          "type": "concept"
+        },
+        {
+          "start": 96.7,
+          "title": "A Recall-First Compaction Routine",
+          "type": "code-example"
+        },
+        {
+          "start": 125.1,
+          "title": "Tuning the Compaction Prompt: Recall First, Then Precision",
+          "type": "concept"
+        },
+        {
+          "start": 196.7,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 213.1,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 233,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-06-02",
+      "title": "Retrieval-Time Compression and Contextual Pruning",
+      "audioFile": "/audio/les-06-02.mp3",
+      "subtitleFile": "/audio/les-06-02.vtt",
+      "duration": 265,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 32.7,
+          "title": "Compress Where? Retrieval-Time vs. History-Time",
+          "type": "concept"
+        },
+        {
+          "start": 100,
+          "title": "Sentence-Level Extractive Filtering",
+          "type": "code-example"
+        },
+        {
+          "start": 128.9,
+          "title": "Contextual Pruning in a Pipeline",
+          "type": "concept"
+        },
+        {
+          "start": 196.7,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 216.4,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 235.1,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-06-03",
+      "title": "Structured Note-Taking and Tool-Result Clearing",
+      "audioFile": "/audio/les-06-03.mp3",
+      "subtitleFile": "/audio/les-06-03.vtt",
+      "duration": 260,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 33.1,
+          "title": "The External NOTES Store",
+          "type": "concept"
+        },
+        {
+          "start": 101.7,
+          "title": "Note-Taking Tools and Tool-Result Clearing",
+          "type": "code-example"
+        },
+        {
+          "start": 129.1,
+          "title": "Clearing Tool Results Without Losing the Thread",
+          "type": "concept"
+        },
+        {
+          "start": 194,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 213.4,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 230.4,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-06-04",
+      "title": "Token Budgeting as a First-Class Constraint",
+      "audioFile": "/audio/les-06-04.mp3",
+      "subtitleFile": "/audio/les-06-04.vtt",
+      "duration": 290,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 31.7,
+          "title": "Allocating a Fixed Budget",
+          "type": "concept"
+        },
+        {
+          "start": 112.5,
+          "title": "A Budget-Aware Context Assembler",
+          "type": "code-example"
+        },
+        {
+          "start": 141.9,
+          "title": "Graceful Degradation Under Pressure",
+          "type": "concept"
+        },
+        {
+          "start": 214.9,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 237.4,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 257.2,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-07-01",
+      "title": "A Taxonomy of Agent Memory",
+      "audioFile": "/audio/les-07-01.mp3",
+      "subtitleFile": "/audio/les-07-01.vtt",
+      "duration": 322,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 34.3,
+          "title": "Four Kinds of Memory",
+          "type": "concept"
+        },
+        {
+          "start": 104.8,
+          "title": "Mapping Each Type to Storage and Retrieval",
+          "type": "concept"
+        },
+        {
+          "start": 175.6,
+          "title": "Consolidation: From Episodes to Knowledge",
+          "type": "concept"
+        },
+        {
+          "start": 244.7,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 267.4,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 290.3,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-07-02",
+      "title": "Long-Term Memory with mem0 and Vector-Backed Stores",
+      "audioFile": "/audio/les-07-02.mp3",
+      "subtitleFile": "/audio/les-07-02.vtt",
+      "duration": 298,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 36.8,
+          "title": "Extract, Update, Retrieve",
+          "type": "concept"
+        },
+        {
+          "start": 111.4,
+          "title": "Disciplined Memory with mem0",
+          "type": "code-example"
+        },
+        {
+          "start": 141.5,
+          "title": "Write Policies That Avoid Redundancy and Drift",
+          "type": "concept"
+        },
+        {
+          "start": 222.3,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 245.8,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 266.3,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-07-03",
+      "title": "Memory in Semantic Kernel and Azure",
+      "audioFile": "/audio/les-07-03.mp3",
+      "subtitleFile": "/audio/les-07-03.vtt",
+      "duration": 288,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 33.9,
+          "title": "Memory as a Connector Over a Vector Store",
+          "type": "concept"
+        },
+        {
+          "start": 111.2,
+          "title": "User- and Session-Scoped Memory in Semantic Kernel",
+          "type": "code-example"
+        },
+        {
+          "start": 140.1,
+          "title": "Session vs. User Scope and Retention Policies",
+          "type": "concept"
+        },
+        {
+          "start": 216.5,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 234.2,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 252.6,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-07-04",
+      "title": "M365 / Copilot Memory Patterns and Grounding",
+      "audioFile": "/audio/les-07-04.mp3",
+      "subtitleFile": "/audio/les-07-04.vtt",
+      "duration": 330,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 35.5,
+          "title": "Grounding on User, Org, and Graph Context",
+          "type": "concept"
+        },
+        {
+          "start": 110.9,
+          "title": "Permission-Scoped Retrieval Is the Defining Constraint",
+          "type": "concept"
+        },
+        {
+          "start": 187.2,
+          "title": "Translating Copilot Patterns Into Your Framework",
+          "type": "concept"
+        },
+        {
+          "start": 254.5,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 277.6,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 299.5,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-08-01",
+      "title": "Evaluating Context Pipelines with RAGAS",
+      "audioFile": "/audio/les-08-01.mp3",
+      "subtitleFile": "/audio/les-08-01.vtt",
+      "duration": 297,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 40,
+          "title": "The Four Core RAGAS Metrics",
+          "type": "concept"
+        },
+        {
+          "start": 113.8,
+          "title": "Computing RAGAS Metrics on an Eval Set",
+          "type": "code-example"
+        },
+        {
+          "start": 145,
+          "title": "Building a Regression Eval Set",
+          "type": "concept"
+        },
+        {
+          "start": 225.3,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 246.7,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 266.2,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-08-02",
+      "title": "Tracing and Observability for Context Flows",
+      "audioFile": "/audio/les-08-02.mp3",
+      "subtitleFile": "/audio/les-08-02.vtt",
+      "duration": 312,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 34.2,
+          "title": "Spans, Traces, and OpenTelemetry",
+          "type": "concept"
+        },
+        {
+          "start": 123.2,
+          "title": "Instrumenting a Pipeline with Phoenix + OpenTelemetry",
+          "type": "code-example"
+        },
+        {
+          "start": 155.7,
+          "title": "Diagnosing a Failure from a Trace",
+          "type": "concept"
+        },
+        {
+          "start": 235.3,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 256.2,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 276.3,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-08-03",
+      "title": "Evaluation and Monitoring in Azure AI Foundry",
+      "audioFile": "/audio/les-08-03.mp3",
+      "subtitleFile": "/audio/les-08-03.vtt",
+      "duration": 292,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 33,
+          "title": "Built-in Evaluators",
+          "type": "concept"
+        },
+        {
+          "start": 105.3,
+          "title": "Running Foundry Evaluators and Continuous Evaluation",
+          "type": "code-example"
+        },
+        {
+          "start": 138.3,
+          "title": "Continuous Evaluation and Online Monitoring",
+          "type": "concept"
+        },
+        {
+          "start": 214.2,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 237.9,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 257.7,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-08-04",
+      "title": "Cost, Latency, and Token Economics",
+      "audioFile": "/audio/les-08-04.mp3",
+      "subtitleFile": "/audio/les-08-04.vtt",
+      "duration": 305,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 34.5,
+          "title": "Modeling Cost and Latency",
+          "type": "concept"
+        },
+        {
+          "start": 116.1,
+          "title": "Caching, Routing, and Budget Caps",
+          "type": "code-example"
+        },
+        {
+          "start": 146.6,
+          "title": "Hitting a Cost/Latency SLA",
+          "type": "concept"
+        },
+        {
+          "start": 223.2,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 249.7,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 270.8,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-09-01",
+      "title": "Structured Outputs and Schema-Constrained Generation",
+      "audioFile": "/audio/les-09-01.mp3",
+      "subtitleFile": "/audio/les-09-01.vtt",
+      "duration": 303,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 42.6,
+          "title": "Why Structure Is a Context-Engineering Concern",
+          "type": "concept"
+        },
+        {
+          "start": 115.2,
+          "title": "Three Approaches to Structured Outputs",
+          "type": "code-example"
+        },
+        {
+          "start": 147.5,
+          "title": "Comparing Approaches Across Providers",
+          "type": "concept"
+        },
+        {
+          "start": 230.5,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 249.4,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 268.4,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-09-02",
+      "title": "DSPy Signatures, Modules, and Compilers",
+      "audioFile": "/audio/les-09-02.mp3",
+      "subtitleFile": "/audio/les-09-02.vtt",
+      "duration": 298,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 38,
+          "title": "Signatures, Modules, and Compilers",
+          "type": "concept"
+        },
+        {
+          "start": 117.7,
+          "title": "A RAG Pipeline as DSPy Signatures and Modules",
+          "type": "code-example"
+        },
+        {
+          "start": 152.4,
+          "title": "Why Decoupling Logic From Wording Matters",
+          "type": "concept"
+        },
+        {
+          "start": 224.9,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 246.6,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 264.9,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-09-03",
+      "title": "Optimizing Prompts and Few-Shot Context Automatically",
+      "audioFile": "/audio/les-09-03.mp3",
+      "subtitleFile": "/audio/les-09-03.vtt",
+      "duration": 298,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 37.5,
+          "title": "How DSPy Optimizers Work",
+          "type": "concept"
+        },
+        {
+          "start": 114.6,
+          "title": "Compiling a RAG Program With a RAGAS-Style Metric",
+          "type": "code-example"
+        },
+        {
+          "start": 146.1,
+          "title": "Optimized vs Hand-Tuned: Evaluating Honestly",
+          "type": "concept"
+        },
+        {
+          "start": 229.6,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 248.9,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 267.5,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-09-04",
+      "title": "Designing Typed Context Contracts Between Components",
+      "audioFile": "/audio/les-09-04.mp3",
+      "subtitleFile": "/audio/les-09-04.vtt",
+      "duration": 325,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 40.7,
+          "title": "Context Contracts as Typed Interfaces",
+          "type": "concept"
+        },
+        {
+          "start": 128.1,
+          "title": "Refactoring a Brittle Prompt Chain Into a Typed Program",
+          "type": "code-example"
+        },
+        {
+          "start": 164.2,
+          "title": "From Brittle Chain to Testable Program",
+          "type": "concept"
+        },
+        {
+          "start": 249.4,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 268,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 290.6,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-10-01",
+      "title": "Prompt Injection and Data Exfiltration Threat Models",
+      "audioFile": "/audio/les-10-01.mp3",
+      "subtitleFile": "/audio/les-10-01.vtt",
+      "duration": 302,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 41.1,
+          "title": "Direct vs Indirect Prompt Injection",
+          "type": "concept"
+        },
+        {
+          "start": 122.7,
+          "title": "The Attack Chain: From Injection to Exfiltration",
+          "type": "concept"
+        },
+        {
+          "start": 212,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 232.9,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 252.3,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 271.5,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-10-02",
+      "title": "Defenses: Isolation, Spotlighting, and Guardrails",
+      "audioFile": "/audio/les-10-02.mp3",
+      "subtitleFile": "/audio/les-10-02.vtt",
+      "duration": 334,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 45.3,
+          "title": "The Defense-in-Depth Stack",
+          "type": "concept"
+        },
+        {
+          "start": 139,
+          "title": "Prompt Shields, Spotlighting, and an OSS Guardrail Layer",
+          "type": "code-example"
+        },
+        {
+          "start": 175.5,
+          "title": "Combining Azure and OSS Layers",
+          "type": "concept"
+        },
+        {
+          "start": 263.7,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 282,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 301.3,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-10-03",
+      "title": "PII, Redaction, and Data Governance",
+      "audioFile": "/audio/les-10-03.mp3",
+      "subtitleFile": "/audio/les-10-03.vtt",
+      "duration": 337,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 44.8,
+          "title": "Two Layers of Protection: Redaction and Access Control",
+          "type": "concept"
+        },
+        {
+          "start": 133.4,
+          "title": "PII Redaction at Ingestion and Identity-Filtered Retrieval",
+          "type": "code-example"
+        },
+        {
+          "start": 169.3,
+          "title": "Governance: Residency, Retention, and Auditability",
+          "type": "concept"
+        },
+        {
+          "start": 259.7,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 283.6,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 301.8,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-10-04",
+      "title": "Responsible AI and Enterprise Governance",
+      "audioFile": "/audio/les-10-04.mp3",
+      "subtitleFile": "/audio/les-10-04.vtt",
+      "duration": 342,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 43.5,
+          "title": "Mapping to NIST AI RMF and Microsoft Responsible AI",
+          "type": "concept"
+        },
+        {
+          "start": 139.1,
+          "title": "Auditability and Logging for Regulated Deployments",
+          "type": "concept"
+        },
+        {
+          "start": 243.5,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 269.5,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 289,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 311.2,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-11-01",
+      "title": "Architecture and Interface Design",
+      "audioFile": "/audio/les-11-01.mp3",
+      "subtitleFile": "/audio/les-11-01.vtt",
+      "duration": 395,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 54.7,
+          "title": "Pluggable Interfaces for Every Stage",
+          "type": "concept"
+        },
+        {
+          "start": 161.3,
+          "title": "The Framework's Interface Contracts",
+          "type": "code-example"
+        },
+        {
+          "start": 199.2,
+          "title": "Justifying OSS vs Microsoft Component Choices",
+          "type": "concept"
+        },
+        {
+          "start": 308.7,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 334.4,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 362,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-11-02",
+      "title": "Implementing the Core: Hybrid + Graph Retrieval and a Budget-Aware Assembler",
+      "audioFile": "/audio/les-11-02.mp3",
+      "subtitleFile": "/audio/les-11-02.vtt",
+      "duration": 337,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 36.7,
+          "title": "A Fused Retriever Behind One Interface",
+          "type": "concept"
+        },
+        {
+          "start": 129.3,
+          "title": "Fused Retriever and Budget-Aware Assembler",
+          "type": "code-example"
+        },
+        {
+          "start": 165,
+          "title": "The Budget-Aware Assembler With Compaction and Pruning Hooks",
+          "type": "concept"
+        },
+        {
+          "start": 257.7,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 276.1,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 300.9,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-11-03",
+      "title": "Adding Memory, Agentic Orchestration, and Guardrails",
+      "audioFile": "/audio/les-11-03.mp3",
+      "subtitleFile": "/audio/les-11-03.vtt",
+      "duration": 380,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 42.1,
+          "title": "Memory and Agentic Orchestration",
+          "type": "concept"
+        },
+        {
+          "start": 145.7,
+          "title": "A LangGraph Agent Loop With Guardrails in the Request Path",
+          "type": "code-example"
+        },
+        {
+          "start": 183.7,
+          "title": "Integrating Guardrails Into the Request Path",
+          "type": "concept"
+        },
+        {
+          "start": 278.7,
+          "title": "Important warning",
+          "type": "callout"
+        },
+        {
+          "start": 298.4,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 318.4,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 341.3,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    },
+    {
+      "lessonId": "les-11-04",
+      "title": "Evaluation, Hardening, and Capstone Review",
+      "audioFile": "/audio/les-11-04.mp3",
+      "subtitleFile": "/audio/les-11-04.vtt",
+      "duration": 389,
+      "sections": [
+        {
+          "start": 0,
+          "title": "Introduction",
+          "type": "intro"
+        },
+        {
+          "start": 37.1,
+          "title": "Wrapping the Framework With Evals, Tracing, and a Gate",
+          "type": "concept"
+        },
+        {
+          "start": 140.7,
+          "title": "The Release Gate: Eval the Full Framework, Block on Regression",
+          "type": "code-example"
+        },
+        {
+          "start": 177.3,
+          "title": "Capstone Review and Production Hardening",
+          "type": "concept"
+        },
+        {
+          "start": 281.4,
+          "title": "Tip",
+          "type": "callout"
+        },
+        {
+          "start": 305.3,
+          "title": "Interview tip",
+          "type": "callout"
+        },
+        {
+          "start": 329.1,
+          "title": "Note",
+          "type": "callout"
+        },
+        {
+          "start": 352,
+          "title": "Key takeaways",
+          "type": "summary"
+        }
+      ]
+    }
+  ]
+}

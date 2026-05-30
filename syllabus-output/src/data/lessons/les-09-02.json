@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-09-02",
+  "title": "DSPy Signatures, Modules, and Compilers",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "You have hand-tuned prompts all course. DSPy proposes something radical: stop writing prompt strings entirely. Instead, declare *what* each step should do as a typed signature, compose those steps as modules, and let a *compiler* generate the actual prompt wording — optimized against your metric. It is the shift from hand-coding assembly to writing high-level code and letting a compiler emit the assembly. For context engineering, it means your few-shot examples and instructions become *compiled artifacts*, not handcrafted guesses."
+      },
+      {
+        "type": "concept",
+        "heading": "Signatures, Modules, and Compilers",
+        "body": "DSPy has three core abstractions. A **signature** is a typed declaration of a step's input and output fields with a short description — `question, context -> answer` — specifying *what* to do, never *how* to phrase it. A **module** is a composable unit that implements a signature using a strategy (e.g., `dspy.Predict` for a direct call, `dspy.ChainOfThought` to add reasoning); modules compose into pipelines just like neural network layers. A **compiler (optimizer/teleprompter)** takes your program, a training set, and a metric, then *searches* for the prompt instructions and few-shot demonstrations that maximize the metric — automatically. The profound separation here is **program logic vs. prompt wording**: you author the logic (signatures and module composition) and the compiler authors the wording. Change models and you recompile rather than re-hand-tuning every prompt.",
+        "keyPoint": "Signatures declare what (typed I/O), modules compose how (Predict/ChainOfThought), and the compiler generates optimized prompt wording from a metric.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TB\n    SIG[Signature\\nquestion, context -> answer\\n(what to do)] --> MOD[Module\\nChainOfThought(signature)\\n(strategy)]\n    MOD --> PROG[Program\\ncomposed modules]\n    TRAIN[Trainset + metric\\n(RAGAS-style)] --> COMP[Compiler/Optimizer\\nMIPRO / Bootstrap]\n    PROG --> COMP\n    COMP --> OPT[Optimized program\\nprompts + few-shot baked in]\n    style SIG fill:#1e3a5f,color:#fff\n    style COMP fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "A RAG Pipeline as DSPy Signatures and Modules",
+        "language": "python",
+        "code": "import dspy\n\n# Configure the LM (Azure OpenAI or any provider) once.\ndspy.configure(lm=dspy.LM(\"azure/gpt-4o\", temperature=0))\n\n# 1) SIGNATURES: declare WHAT each step does, with typed fields + descriptions.\nclass GenerateAnswer(dspy.Signature):\n    \"\"\"Answer the question using ONLY the provided context.\"\"\"\n    context: list[str] = dspy.InputField(desc=\"retrieved passages\")\n    question: str = dspy.InputField()\n    answer: str = dspy.OutputField(desc=\"concise, grounded, cite source ids\")\n\n# 2) MODULE: compose retrieval + a reasoning strategy into one program.\nclass RAG(dspy.Module):\n    def __init__(self, retriever):\n        super().__init__()\n        self.retriever = retriever\n        # ChainOfThought adds an auto-generated reasoning step before the answer.\n        self.generate = dspy.ChainOfThought(GenerateAnswer)\n\n    def forward(self, question: str):\n        passages = [d.page_content for d in self.retriever.invoke(question)]\n        return self.generate(context=passages, question=question)\n\nrag = RAG(my_retriever)            # hybrid+rerank retriever from Module 3\nprediction = rag(question=\"What is the idle session timeout?\")\nprint(prediction.answer)\nprint(prediction.reasoning)        # ChainOfThought exposes its reasoning trace\n# NOTE: we wrote ZERO prompt strings. The wording is generated from signatures;\n# the next lesson COMPILES this program to optimize that wording against a metric.",
+        "annotations": [
+          { "line": 8, "note": "The signature's docstring and field descriptions are the only 'instructions' you write — DSPy turns them into the actual prompt." },
+          { "line": 19, "note": "Swapping dspy.ChainOfThought for dspy.Predict changes the strategy without touching prompt text — logic and wording are decoupled." },
+          { "line": 26, "note": "No prompt strings anywhere: this is the core DSPy promise. The compiler (lesson 09-03) then optimizes the generated wording." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Why Decoupling Logic From Wording Matters",
+        "body": "Hand-written prompts are brittle in three ways DSPy fixes. They are **model-specific** — a prompt tuned for one model often underperforms on another, forcing a re-tune on every migration; DSPy recompiles instead. They are **unoptimized** — humans guess at instructions and example choices, while a compiler *searches* the space against a metric and reliably beats the guess. They are **entangled** — logic and wording are mashed into one string, so changing the pipeline means rewriting prose; DSPy keeps the composable logic separate from the generated text. For context engineering specifically, this means your high-signal few-shot examples (Module 1) and instruction phrasing become *data-driven artifacts* produced by optimization, not artisanal handcraft — which is exactly what you exploit in the next lesson to compile high-signal context automatically.",
+        "keyPoint": "Hand prompts are model-specific, unoptimized, and entangled; DSPy makes wording a recompilable, metric-optimized artifact separate from logic."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: Describe DSPy as 'PyTorch for prompts' — you define the program's structure (signatures, modules) and a compiler optimizes the parameters (prompt wording, few-shot examples) against a loss (your metric). That framing instantly conveys why it scales better than manual prompt engineering."
+      },
+      {
+        "type": "callout",
+        "style": "note",
+        "body": "📎 **Note**: DSPy does not eliminate prompt knowledge — it relocates it. You still design signatures and choose modules thoughtfully, and you still need a good metric and trainset (Module 8). DSPy automates the *tuning*, not the *thinking*."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "DSPy replaces hand-written prompts with signatures (typed what), modules (composable how), and a compiler (optimized wording).",
+          "You author program logic; the compiler authors prompt text and few-shot examples against a metric.",
+          "This decoupling makes pipelines portable across models (recompile, don't re-tune) and reliably beats hand-guessed prompts.",
+          "For context engineering, few-shot examples and instructions become data-driven artifacts, not artisanal handcraft."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "28 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["DSPy", "signatures", "modules", "ChainOfThought", "compiler", "logic-wording decoupling"],
+    "nextLesson": "les-09-03"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "moduleId": "mod-08",
+  "quizTitle": "Check: Evaluation, Observability & Cost",
+  "questions": [
+    {
+      "id": "q-08-01",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "A RAGAS run shows high faithfulness and high answer relevancy but low context precision. What does this localize, and what should you fix?",
+      "options": [
+        { "id": "a", "text": "Retrieval is noisy — irrelevant chunks were retrieved or relevant ones ranked low — so fix retrieval/re-ranking, not the generation prompt.", "correct": true },
+        { "id": "b", "text": "The model is hallucinating beyond its sources, so tighten grounding.", "correct": false },
+        { "id": "c", "text": "The answer is off-topic for the question, so rewrite the question.", "correct": false },
+        { "id": "d", "text": "Nothing is wrong; context precision is irrelevant for RAG systems.", "correct": false }
+      ],
+      "explanation": "Correct: context precision is a retrieval metric, so a low value with healthy generation metrics points squarely at the retriever/re-ranker. (b) describes low faithfulness, not low precision. (c) describes low answer relevancy. (d) is wrong — precision tells you how much of the retrieved context was actually useful. The four RAGAS metrics split into generation (faithfulness, answer relevancy) and retrieval (context precision, context recall) so failures localize.",
+      "relatedLesson": "les-08-01"
+    },
+    {
+      "id": "q-08-02",
+      "type": "code-completion",
+      "difficulty": "medium",
+      "question": "Complete the RAGAS evaluation setup, including the field that context_recall requires and the fourth metric:",
+      "codeTemplate": "from ragas.metrics import faithfulness, answer_relevancy, context_precision, context_recall\n\neval_data = Dataset.from_dict({\n    \"question\": [...], \"answer\": [...], \"contexts\": [...],\n    \"___1___\": [...],   # required ONLY for context_recall\n})\nresult = evaluate(eval_data,\n    metrics=[faithfulness, answer_relevancy, context_precision, ___2___],\n    llm=judge, embeddings=embs)",
+      "blanks": [
+        { "id": "___1___", "answer": "ground_truth", "hint": "The reference answer; context_recall needs it to check what should have been retrieved." },
+        { "id": "___2___", "answer": "context_recall", "hint": "Did retrieval fetch everything the answer needed?" }
+      ],
+      "explanation": "context_recall is the one RAGAS metric that needs a ground_truth reference, because it measures whether retrieval surfaced all the information the correct answer requires. Run the LLM-as-judge at temperature 0 for stability, and keep the eval set version-controlled so every change produces a metric diff — this regression harness is the prerequisite for DSPy optimization in Module 9.",
+      "relatedLesson": "les-08-01"
+    },
+    {
+      "id": "q-08-03",
+      "type": "scenario",
+      "difficulty": "medium",
+      "question": "Faithfulness on one production query is 0.3. You open its trace. Walk through how you use the spans (retrieved doc_ids and scores, the assembled context, per-stage token counts, tool calls) to localize the root cause, and name the distinct fix for each possibility.",
+      "rubric": [
+        "Check retrieved doc_ids/scores first: if the answer-bearing chunk was never retrieved, the bug is upstream (chunking/embedding/query) — no prompt fix helps.",
+        "If the chunk was retrieved but ranked low or compressed away, fix re-ranking or compression.",
+        "If the chunk is present in the assembled context but ignored, fix the generation/grounding prompt or add a grounding check.",
+        "If an agent looped or branched wrongly, inspect the tool-call/decision spans.",
+        "If the window was blown, check per-span token counts for silent truncation.",
+        "States the principle: evaluation detects, observability (tracing) diagnoses."
+      ],
+      "sampleAnswer": "I start at the retrieval span and look at the logged doc_ids and scores. If the chunk that contains the answer isn't there at all, the failure is upstream — chunking, embeddings, or the query — and tweaking the generation prompt is pointless. If it was retrieved but ranked low or got compressed out, I fix re-ranking or the compressor. If it IS in the assembled context but the model ignored it, that's a generation/grounding problem and I tighten the prompt or add a grounding check. If it's an agent, I read the tool-call spans to see if it looped or branched wrong, and I check per-stage token counts in case the window blew and silently truncated. Evals told me it's broken; the trace tells me where.",
+      "pitfalls": [
+        "Tweaking the generation prompt when the chunk was never retrieved in the first place.",
+        "Not logging retrieved doc_ids and scores — the single highest-value trace attribute."
+      ],
+      "explanation": "A trace is nested spans (OpenTelemetry GenAI conventions). Logging retrieved doc_ids and scores is the highest-value attribute because it instantly separates a retrieval failure from a generation failure. Evaluation detects regressions; observability diagnoses their root cause.",
+      "relatedLesson": "les-08-02"
+    },
+    {
+      "id": "q-08-04",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "To cut RAG cost without hurting quality, which lever is typically the single biggest, and what guardrail must accompany every cost cut?",
+      "options": [
+        { "id": "a", "text": "Model/path routing (send easy queries to a cheaper model like gpt-4o-mini), and validate every cut against the eval set so 'cheaper' never silently means 'worse'.", "correct": true },
+        { "id": "b", "text": "Always use the largest model for everything and never measure cost.", "correct": false },
+        { "id": "c", "text": "Maximize retrieval depth (top-50) on every query to be safe.", "correct": false },
+        { "id": "d", "text": "Delete the eval set to save its compute cost.", "correct": false }
+      ],
+      "explanation": "Correct: routing easy queries to a cheaper model is usually the biggest lever, and the non-negotiable guardrail is validating every cut against the eval set. (b) ignores cost entirely. (c) increases prompt tokens (retrieval depth x context size), raising cost. (d) removes the very safety net that proves a cost cut didn't degrade quality. The three levers are caching, routing, and budget caps.",
+      "relatedLesson": "les-08-04"
+    },
+    {
+      "id": "q-08-05",
+      "type": "coding-challenge",
+      "difficulty": "hard",
+      "question": "Implement a cost-aware answer() that combines all three levers: (1) an exact-match response cache, (2) model routing (short, question-shaped query -> cheap model, else strong), and (3) a context token-budget cap that drops the weakest re-ranked chunks.",
+      "starterCode": "import hashlib\n\n_cache = {}\n\ndef answer(question, retriever, call_llm, count_tokens, max_context_tokens=6000):\n    \"\"\"Return a cached answer if present; else retrieve, cap context tokens,\n    route to a model, call the LLM, cache the result, and return it.\n    retriever.invoke(q) -> list of docs (best-first) with .page_content.\n    call_llm(model, question, contexts) -> str.\"\"\"\n    pass",
+      "solutionCode": "import hashlib\n\n_cache = {}\n\ndef answer(question, retriever, call_llm, count_tokens, max_context_tokens=6000):\n    key = hashlib.sha256(question.lower().strip().encode()).hexdigest()\n    if key in _cache:\n        return _cache[key]\n    docs = retriever.invoke(question)          # already re-ranked, best-first\n    ctx, used = [], 0\n    for d in docs:\n        t = count_tokens(d.page_content)\n        if used + t > max_context_tokens:\n            break\n        ctx.append(d.page_content)\n        used += t\n    model = \"gpt-4o-mini\" if (len(question) < 80 and \"?\" in question) else \"gpt-4o\"\n    out = call_llm(model, question, ctx)\n    _cache[key] = out\n    return out",
+      "hints": [
+        "Hash a normalized form of the question (lowercased, stripped) for an exact-match cache key, and short-circuit on a hit.",
+        "Fill the context in best-first order and stop before exceeding max_context_tokens — that caps prompt cost.",
+        "Route by a cheap heuristic (short, '?'-shaped -> mini model) and always remember to populate the cache before returning."
+      ],
+      "explanation": "This wires together all three cost levers — exact cache, model routing, and a context budget cap — which together attack both prompt-token cost (depth x size) and per-call model cost. The discipline the lesson stresses: validate the routed/cached path against the eval set so a cheaper path never quietly lowers quality.",
+      "relatedLesson": "les-08-04"
+    }
+  ]
+}

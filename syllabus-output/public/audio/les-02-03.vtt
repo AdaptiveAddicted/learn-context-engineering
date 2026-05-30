@@ -1,0 +1,196 @@
+1
+00:00:00,100 --> 00:00:04,562
+An embedding model is the lens through which your entire corpus is seen.
+
+2
+00:00:04,512 --> 00:00:16,725
+Pick the wrong lens and every downstream stage inherits the blur — no re-ranker, no graph, no clever assembly fully recovers from a representation that cannot tell your domain's concepts apart.
+
+3
+00:00:16,725 --> 00:00:21,325
+Yet teams routinely default to whatever embedding the tutorial used.
+
+4
+00:00:21,325 --> 00:00:30,000
+This lesson makes you a deliberate chooser: cost, dimension, domain fit, and the elegant trick that lets one model serve many budgets.
+
+5
+00:00:30,000 --> 00:00:33,437
+Reading MTEB Without Being Fooled By It.
+
+6
+00:00:33,437 --> 00:00:41,875
+The Massive Text Embedding Benchmark (MTEB) ranks models across retrieval, clustering, classification, and more.
+
+7
+00:00:41,875 --> 00:00:45,587
+Use it as a shortlist generator, not an oracle.
+
+8
+00:00:45,587 --> 00:00:47,500
+Three cautions.
+
+9
+00:00:47,500 --> 00:00:56,837
+First, the retrieval sub-scores matter for retrieval augmented generation (RAG), not the headline average that mixes in unrelated tasks.
+
+10
+00:00:56,837 --> 00:01:04,050
+Second, leaderboard-toppers are sometimes huge models with high latency and cost that you would never deploy at scale.
+
+11
+00:01:04,050 --> 00:01:11,625
+Third, MTEB datasets are public and general; your private, jargon-heavy domain may rank models differently.
+
+12
+00:01:11,625 --> 00:01:22,937
+The right workflow: filter MTEB to the retrieval task and your language, take the top few that fit your latency/cost envelope, then re-rank them on your own labeled queries.
+
+13
+00:01:22,937 --> 00:01:27,625
+Public benchmarks narrow the field; your eval set picks the winner.
+
+14
+00:01:27,625 --> 00:01:29,275
+Key point.
+
+15
+00:01:29,275 --> 00:01:36,737
+Treat MTEB as a shortlist filtered to retrieval + your language, then decide with your own domain eval set.
+
+16
+00:01:36,737 --> 00:01:40,100
+Dimensions, Cost, and Domain Fit.
+
+17
+00:01:40,100 --> 00:01:54,275
+Embedding dimension sets the storage and search cost: a 3,072-dim vector costs ~4x the memory and HNSW compute of a 768-dim vector for, often, a small recall gain.
+
+18
+00:01:54,275 --> 00:02:04,125
+Cost has two parts — the per-token price to embed your corpus once (and every query forever) and the standing infrastructure to store and search the vectors.
+
+19
+00:02:04,125 --> 00:02:16,237
+Domain fit is whether the model's training distribution covers your vocabulary; a general model may collapse 'put' and 'call' (options trading) or two distinct gene names into near-identical vectors.
+
+20
+00:02:16,237 --> 00:02:23,300
+For specialized domains, a smaller model fine-tuned or chosen for the domain can beat a larger general one.
+
+21
+00:02:23,300 --> 00:02:32,325
+The decision is multi-objective: do not optimize recall alone while ignoring the per-query latency and dollar cost you will pay millions of times.
+
+22
+00:02:32,325 --> 00:02:33,975
+Key point.
+
+23
+00:02:33,975 --> 00:02:42,612
+Embedding choice is multi-objective: balance recall against dimension-driven storage/latency cost and domain vocabulary fit.
+
+24
+00:02:42,612 --> 00:02:48,987
+Here is a code example: Matryoshka / Truncated Embeddings: One Model, Many Budgets.
+
+25
+00:02:48,987 --> 00:02:56,387
+The dimensions parameter truncates a Matryoshka-trained embedding; the leading dimensions carry the most information.
+
+26
+00:02:56,387 --> 00:03:03,637
+Always L2-normalize so cosine similarity reduces to a dot product and is comparable across vectors.
+
+27
+00:03:03,637 --> 00:03:12,937
+Two-pass retrieval: cheap low-dim ANN search for candidates, then high-dim rescoring for the finalists — recall near full, cost near small.
+
+28
+00:03:12,937 --> 00:03:16,062
+The Matryoshka Trade-off in Practice.
+
+29
+00:03:16,062 --> 00:03:28,212
+Matryoshka Representation Learning trains a single model so that any leading prefix of the vector is itself a usable embedding — like nested dolls, each smaller vector is a coarser but valid view.
+
+30
+00:03:28,212 --> 00:03:32,212
+This gives you a recall-for-storage dial without re-embedding.
+
+31
+00:03:32,212 --> 00:03:48,012
+The classic deployment is adaptive retrieval: index a short (for example, 256-dim) vector for a fast, cheap approximate-nearest-neighbor first pass over the whole corpus, then re-score the top candidates with the full-length vector for precision.
+
+32
+00:03:48,012 --> 00:03:53,850
+You get most of the full-dimension recall at a fraction of the index size and query latency.
+
+33
+00:03:53,850 --> 00:04:07,162
+The trade-off is real but graceful: shorter vectors lose a few points of recall on hard, fine-grained distinctions, so validate the chosen dimension against your eval set rather than assuming 256 is free.
+
+34
+00:04:07,162 --> 00:04:08,812
+Key point.
+
+35
+00:04:08,812 --> 00:04:17,962
+Matryoshka embeddings expose a recall-versus-storage dial; use short vectors for a cheap first pass and full vectors to rescore finalists.
+
+36
+00:04:17,962 --> 00:04:19,925
+Important warning.
+
+37
+00:04:19,925 --> 00:04:26,137
+Common Mistake: Changing the embedding model (or dimension) without re-embedding the whole corpus.
+
+38
+00:04:26,137 --> 00:04:32,987
+Query and document vectors must come from the same model and dimension, or similarity scores are meaningless.
+
+39
+00:04:32,987 --> 00:04:35,975
+A model swap is a full re-index.
+
+40
+00:04:35,975 --> 00:04:37,325
+Tip.
+
+41
+00:04:37,492 --> 00:04:40,567
+Pro Tip: Cache query embeddings.
+
+42
+00:04:40,517 --> 00:04:52,304
+In production a surprising fraction of queries repeat or near-repeat; an embedding cache keyed on normalized query text cuts both latency and the per-query embedding bill with zero quality loss.
+
+43
+00:04:52,304 --> 00:04:55,229
+Let us recap the key takeaways.
+
+44
+00:04:55,229 --> 00:05:01,604
+1. Embeddings are the lens for the whole pipeline; choose deliberately, not by tutorial default.
+
+45
+00:05:01,604 --> 00:05:08,304
+2. Use MTEB's retrieval slice to shortlist, then pick the winner on your own domain eval set.
+
+46
+00:05:08,304 --> 00:05:12,842
+3. Embedding choice is multi-objective: recall versus.
+
+47
+00:05:12,842 --> 00:05:15,467
+dimension-driven cost versus.
+
+48
+00:05:15,467 --> 00:05:18,029
+domain vocabulary fit.
+
+49
+00:05:18,029 --> 00:05:27,504
+4. Matryoshka/truncated embeddings give a recall-for-storage dial — short vectors for first-pass ANN, full vectors to rescore.
+

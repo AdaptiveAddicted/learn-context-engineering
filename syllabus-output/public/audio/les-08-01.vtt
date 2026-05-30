@@ -1,0 +1,180 @@
+1
+00:00:00,100 --> 00:00:08,450
+Every optimization in this course — better chunking, hybrid retrieval, re-ranking, compression — is a guess until you can measure it.
+
+2
+00:00:08,400 --> 00:00:12,675
+The answers seem better' is not engineering; it is vibes.
+
+3
+00:00:12,675 --> 00:00:27,362
+RAGAS turns the fuzzy question 'is my retrieval augmented generation (RAG) good?' into four sharp, automatable numbers that pinpoint where it is good or bad: is the retrieval finding the right context, and is the model faithfully using it?
+
+4
+00:00:27,362 --> 00:00:34,775
+Without this measurement foundation, the program optimization in Module 9 has no metric to optimize against.
+
+5
+00:00:34,775 --> 00:00:37,500
+The Four Core RAGAS Metrics.
+
+6
+00:00:37,500 --> 00:00:44,200
+RAGAS decomposes RAG quality along the two halves of the pipeline — retrieval and generation.
+
+7
+00:00:44,200 --> 00:00:49,762
+Faithfulness asks: is every claim in the answer supported by the retrieved context?
+
+8
+00:00:49,762 --> 00:00:55,137
+It catches hallucination (low faithfulness = the model invented things).
+
+9
+00:00:55,137 --> 00:01:01,450
+Answer relevance asks: does the answer actually address the question, without padding or drift?
+
+10
+00:01:01,450 --> 00:01:09,275
+Context precision asks: of the chunks you retrieved, how many are actually relevant, and are the relevant ones ranked high?
+
+11
+00:01:09,275 --> 00:01:14,450
+It measures retrieval signal-to-noise and re-ranking quality (Module 3).
+
+12
+00:01:14,450 --> 00:01:19,925
+Context recall asks: did retrieval fetch all the information needed to answer?
+
+13
+00:01:19,925 --> 00:01:26,625
+It measures whether your retriever is missing things (requires a reference answer or ground-truth context).
+
+14
+00:01:26,625 --> 00:01:35,575
+Faithfulness and answer relevance grade the generation; context precision and recall grade the retrieval — together they localize failures.
+
+15
+00:01:35,575 --> 00:01:37,225
+Key point.
+
+16
+00:01:37,225 --> 00:01:45,912
+RAGAS measures four things: faithfulness and answer relevance (generation), context precision and context recall (retrieval).
+
+17
+00:01:45,912 --> 00:01:50,187
+There is a diagram here illustrating how these components relate.
+
+18
+00:01:50,187 --> 00:01:55,037
+Here is a code example: Computing RAGAS Metrics on an Eval Set.
+
+19
+00:01:55,037 --> 00:02:05,212
+The irrelevant 'cafeteria' context is what drives context_precision down to 0.50 — the metric literally points at your retrieval noise.
+
+20
+00:02:05,212 --> 00:02:16,062
+RAGAS metrics are large language model (LLM)-as-judge: choose a strong, deterministic (temperature 0) judge model for stable, reproducible scores.
+
+21
+00:02:16,062 --> 00:02:25,200
+context_recall needs ground_truth; the other three can run reference-free, which matters for production monitoring without labels.
+
+22
+00:02:25,200 --> 00:02:27,912
+Building a Regression Eval Set.
+
+23
+00:02:27,912 --> 00:02:40,925
+A single score is a snapshot; the real value is a regression eval set — a curated collection of representative questions with known good contexts and reference answers that you re-run on every pipeline change.
+
+24
+00:02:40,925 --> 00:02:52,750
+Build it from real user queries (including the hard ones that failed), cover each query class you care about (factoid, multi-hop, global, edge cases), and keep it version-controlled.
+
+25
+00:02:52,750 --> 00:03:09,525
+Now every change — a new embedding model, a different chunk size, an added re-ranker — produces a diff in metrics, so you catch regressions before they ship: 'switching to the cheaper embedder dropped context recall from 0.92 to 0.78 — reject.
+
+26
+00:03:09,525 --> 00:03:15,050
+This is the same discipline as a unit-test suite, applied to a probabilistic system.
+
+27
+00:03:15,050 --> 00:03:25,150
+It is also the literal prerequisite for Module 9: DSPy optimizers need a metric and an eval set to optimize against, and this is where you create them.
+
+28
+00:03:25,150 --> 00:03:26,800
+Key point.
+
+29
+00:03:26,800 --> 00:03:35,350
+A version-controlled regression eval set turns every pipeline change into a measurable metric diff, catching regressions before they ship.
+
+30
+00:03:35,350 --> 00:03:37,312
+Important warning.
+
+31
+00:03:37,312 --> 00:03:41,837
+Common Mistake: Trusting LLM-as-judge metrics blindly.
+
+32
+00:03:41,837 --> 00:03:44,800
+Judges have biases and variance.
+
+33
+00:03:44,800 --> 00:03:55,637
+Use temperature 0, spot-check scores against human judgment on a sample, and watch trends and diffs rather than treating an absolute 0.87 as ground truth.
+
+34
+00:03:55,637 --> 00:03:59,162
+The metric is a compass, not a GPS. ...
+
+35
+00:03:59,162 --> 00:04:00,512
+Tip.
+
+36
+00:04:00,512 --> 00:04:05,087
+Pro Tip: When a metric drops, read which component it grades.
+
+37
+00:04:05,087 --> 00:04:10,450
+Low context recall/precision fix retrieval (Modules 2-3).
+
+38
+00:04:10,450 --> 00:04:15,912
+Low faithfulness tighten grounding prompts or add a grounding check (Module 5).
+
+39
+00:04:15,912 --> 00:04:20,687
+The four metrics are a fault-localization map, not just a scoreboard.
+
+40
+00:04:20,687 --> 00:04:23,612
+Let us recap the key takeaways.
+
+41
+00:04:23,612 --> 00:04:31,675
+1. RAGAS measures faithfulness and answer relevance (generation) plus context precision and recall (retrieval).
+
+42
+00:04:31,675 --> 00:04:40,725
+2. The four metrics localize failures: precision/recall point at retrieval, faithfulness/relevance point at generation.
+
+43
+00:04:40,725 --> 00:04:43,675
+3. A version-controlled regression
+
+44
+00:04:43,828 --> 00:04:49,128
+eval set turns every change into a metric diff that catches regressions early.
+
+45
+00:04:49,078 --> 00:04:57,290
+4. Treat LLM-as-judge scores as a compass — use temperature 0, watch trends, and spot-check against humans.
+

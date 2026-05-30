@@ -1,0 +1,156 @@
+1
+00:00:00,100 --> 00:00:10,550
+A great system prompt is like a well-organized cockpit: every instrument is where the pilot's eye expects it, nothing is redundant, and the critical controls are unmistakable.
+
+2
+00:00:10,500 --> 00:00:12,987
+A bad one is a junk drawer.
+
+3
+00:00:12,987 --> 00:00:26,650
+In this hands-on lesson you will take the 'minimal set of high-signal tokens' principle and apply it concretely — structuring a prompt with delimiters, sections, and canonical few-shot examples that a model can parse without effort.
+
+4
+00:00:26,650 --> 00:00:29,125
+The Minimal High-Signal Set.
+
+5
+00:00:29,125 --> 00:00:35,637
+Every token in your context should earn its place by raising the probability of the correct next action.
+
+6
+00:00:35,637 --> 00:00:38,250
+The discipline has three moves.
+
+7
+00:00:38,250 --> 00:00:41,975
+Cut anything the model already knows or can infer.
+
+8
+00:00:41,975 --> 00:00:45,950
+Compress anything verbose into its load-bearing essence.
+
+9
+00:00:45,950 --> 00:00:50,550
+Structure what remains so the model can locate each part instantly.
+
+10
+00:00:50,550 --> 00:00:55,775
+The goal is not the shortest possible prompt — it is the highest signal per token.
+
+11
+00:00:55,775 --> 00:01:06,362
+A 1,200-token prompt where every section pulls its weight beats a 400-token prompt that is ambiguous and a 5,000-token prompt that buries its instructions.
+
+12
+00:01:06,362 --> 00:01:08,012
+Key point.
+
+13
+00:01:08,012 --> 00:01:14,812
+High-signal context = cut the known, compress the verbose, structure the rest for instant parsing.
+
+14
+00:01:14,812 --> 00:01:19,625
+Here is a code example: Structuring a System Prompt with Delimiters.
+
+15
+00:01:19,625 --> 00:01:28,125
+Untrusted retrieved text is explicitly labeled DATA — a first line of defense against indirect prompt injection (Module 10).
+
+16
+00:01:28,125 --> 00:01:35,900
+A single canonical few-shot example teaches the exact output contract more reliably than a paragraph describing it.
+
+17
+00:01:35,900 --> 00:01:42,537
+Fencing retrieved content in tags lets the model distinguish trusted instructions from untrusted data.
+
+18
+00:01:42,537 --> 00:01:44,687
+XML versus.
+
+19
+00:01:44,687 --> 00:01:48,287
+Markdown Delimiters and Canonical Examples.
+
+20
+00:01:48,287 --> 00:01:56,062
+Both XML-style tags and Markdown headings work as delimiters; the rule is consistency, not which syntax.
+
+21
+00:01:56,062 --> 00:02:03,587
+XML tags ( ... ) are unambiguous to parse and nest cleanly, which is why they shine for fencing untrusted data.
+
+22
+00:02:03,587 --> 00:02:09,700
+Markdown (## Rules) is lighter and reads well for human-edited prompts.
+
+23
+00:02:09,700 --> 00:02:12,487
+Pick one convention and hold it.
+
+24
+00:02:12,487 --> 00:02:22,537
+For few-shot examples, prefer one or two canonical examples — the cleanest possible demonstration of the desired behavior — over five mediocre ones.
+
+25
+00:02:22,537 --> 00:02:34,400
+Each example costs tokens and, per the last lesson, dilutes attention; a single perfect example that nails the output format and edge-case handling is worth more than a noisy gallery.
+
+26
+00:02:34,400 --> 00:02:36,050
+Key point.
+
+27
+00:02:36,050 --> 00:02:42,987
+Consistency of delimiters beats syntax choice; one canonical few-shot beats five noisy ones.
+
+28
+00:02:42,987 --> 00:02:44,337
+Tip.
+
+29
+00:02:44,337 --> 00:02:50,625
+Pro Tip: Keep examples in a separate, version-controlled file and inject them at assembly time.
+
+30
+00:02:50,625 --> 00:03:01,162
+This lets you A/B different example sets against your eval suite (Module 8) without touching code, and makes it trivial to drop examples when the token budget is tight.
+
+31
+00:03:01,162 --> 00:03:02,600
+Note.
+
+32
+00:03:02,600 --> 00:03:10,962
+Try it yourself: Take a 2,000-token system prompt from a project you know and run the three moves — cut, compress, structure.
+
+33
+00:03:10,962 --> 00:03:15,887
+Count tokens before and after, then check whether your eval scores hold.
+
+34
+00:03:15,887 --> 00:03:20,362
+Most teams cut 30-50% with no quality loss.
+
+35
+00:03:20,362 --> 00:03:23,287
+Let us recap the key takeaways.
+
+36
+00:03:23,287 --> 00:03:30,200
+1. Maximize signal per token by cutting the known, compressing the verbose, and structuring the rest.
+
+37
+00:03:30,200 --> 00:03:38,187
+2. Use consistent delimiters (XML tags or Markdown) and always fence untrusted retrieved data as DATA.
+
+38
+00:03:38,187 --> 00:03:45,037
+3. One canonical few-shot example outperforms several mediocre ones and costs fewer tokens.
+
+39
+00:03:45,037 --> 00:03:53,650
+4. Treat the system prompt as code: version it, inject examples at assembly time, and validate changes against an eval set.
+

@@ -1,0 +1,144 @@
+1
+00:00:00,100 --> 00:00:12,000
+When one agent's task balloons — research this, analyze that, cross-check five sources — its context window becomes a landfill of half-relevant tool output and the model loses the plot.
+
+2
+00:00:11,950 --> 00:00:22,975
+The fix is organizational, not algorithmic: split the work across sub-agents, each with its own clean context, and have them return only distilled summaries to a coordinator.
+
+3
+00:00:22,975 --> 00:00:30,325
+It is the management principle of delegation applied to context windows: isolate the mess, surface the conclusion.
+
+4
+00:00:30,325 --> 00:00:33,587
+Context Isolation via Sub-Agents.
+
+5
+00:00:33,587 --> 00:00:44,125
+In a sub-agent (orchestrator-worker) architecture, a lead agent decomposes a task and spawns specialized sub-agents, each running in a separate context window.
+
+6
+00:00:44,125 --> 00:00:54,850
+A research sub-agent might burn 50,000 tokens reading and reasoning over a dozen documents — but it returns only a 500-token findings summary to the orchestrator.
+
+7
+00:00:54,850 --> 00:01:02,650
+The orchestrator's window therefore stays lean: it accumulates conclusions, not the raw exploration that produced them.
+
+8
+00:01:02,650 --> 00:01:15,337
+This is context isolation, and it directly counters context rot (Module 1): the expensive, noisy work happens in throwaway windows, while the durable window holds only high-signal distillate.
+
+9
+00:01:15,337 --> 00:01:24,612
+The cost is coordination complexity and the risk of lossy summaries, but for research-heavy and multi-step tasks the scaling benefit is decisive.
+
+10
+00:01:24,612 --> 00:01:26,262
+Key point.
+
+11
+00:01:26,262 --> 00:01:35,525
+Sub-agents run in isolated windows and return distilled summaries, so the orchestrator accumulates conclusions instead of raw exploration.
+
+12
+00:01:35,525 --> 00:01:39,800
+There is a diagram here illustrating how these components relate.
+
+13
+00:01:39,800 --> 00:01:44,900
+Here is a code example: Orchestrator + Sub-Agents in Semantic Kernel.
+
+14
+00:01:44,900 --> 00:01:53,700
+The sub-agent's instruction to return ONLY a short summary is the context-isolation contract — raw docs never reach the orchestrator.
+
+15
+00:01:53,700 --> 00:02:01,225
+The handoff payload is the distilled summary string; this is the only context that crosses the boundary between agents.
+
+16
+00:02:01,225 --> 00:02:08,687
+The orchestrator's window accumulates conclusions and verifications, staying lean across many sub-agent calls.
+
+17
+00:02:08,687 --> 00:02:11,575
+Context Handoff and Shared State.
+
+18
+00:02:11,575 --> 00:02:18,625
+Multi-agent systems need a deliberate handoff protocol: what exactly crosses the boundary between agents?
+
+19
+00:02:18,625 --> 00:02:28,225
+The safest default is a narrow, typed payload — a structured summary, a list of claims with citations, a status — never the full raw context.
+
+20
+00:02:28,225 --> 00:02:44,762
+For state that several agents must read and write (a shared task list, accumulated facts, a scratchpad), use an external shared store rather than passing ever-growing message history; agents read the slice they need and write back deltas, keeping each window bounded.
+
+21
+00:02:44,762 --> 00:02:52,500
+This connects forward to Module 6 (note-taking as external memory) and Module 7 (shared long-term memory).
+
+22
+00:02:52,500 --> 00:03:07,675
+Two failure modes to guard against: lossy handoff, where a summary drops a fact a downstream agent needed (mitigate with structured, criteria-driven summaries), and context bleed, where you defeat the purpose by passing raw context anyway.
+
+23
+00:03:07,675 --> 00:03:09,325
+Key point.
+
+24
+00:03:09,325 --> 00:03:17,150
+Hand off narrow typed payloads and keep cross-agent state in an external shared store, not in ever-growing message history.
+
+25
+00:03:17,150 --> 00:03:19,112
+Important warning.
+
+26
+00:03:19,112 --> 00:03:25,062
+Common Mistake: Building multi-agent systems for tasks a single agent handles fine.
+
+27
+00:03:25,062 --> 00:03:30,650
+Sub-agents add coordination overhead, latency, and lossy-summary risk.
+
+28
+00:03:30,650 --> 00:03:38,075
+Reach for them when a task is genuinely parallelizable or when context isolation is the point — not by default.
+
+29
+00:03:38,075 --> 00:03:39,425
+Tip.
+
+30
+00:03:39,425 --> 00:03:48,800
+Pro Tip: Make sub-agent summaries structured (typed fields: findings, sources, confidence, open questions) rather than free prose.
+
+31
+00:03:48,800 --> 00:03:58,687
+Structured handoffs are less lossy, easier for the orchestrator to route on, and directly testable — tying into the typed context contracts of Module 9.
+
+32
+00:03:58,687 --> 00:04:01,612
+Let us recap the key takeaways.
+
+33
+00:04:01,612 --> 00:04:09,537
+1. Sub-agent architectures isolate noisy, token-heavy work in separate windows and return distilled summaries.
+
+34
+00:04:09,537 --> 00:04:17,775
+2. Context isolation keeps the orchestrator's window lean — conclusions accumulate, raw exploration does not.
+
+35
+00:04:17,775 --> 00:04:24,287
+3. Use a narrow, typed handoff payload and an external shared store for multi-agent state.
+
+36
+00:04:24,287 --> 00:04:33,075
+4. Guard against lossy handoff and context bleed; use multi-agent only when isolation or parallelism is genuinely needed.
+

@@ -1,0 +1,152 @@
+1
+00:00:00,100 --> 00:00:06,312
+Here is where DSPy stops being a tidier way to write prompts and becomes a force multiplier.
+
+2
+00:00:06,262 --> 00:00:19,600
+You hand the compiler a metric — ideally one built from your Module 8 evaluators — and a handful of training examples, and it searches for the instruction phrasing and the few-shot demonstrations that maximize that metric.
+
+3
+00:00:19,600 --> 00:00:31,087
+The output is a pipeline whose context (its examples and instructions) was selected by optimization rather than guesswork, and it routinely beats what a skilled engineer would hand-tune.
+
+4
+00:00:31,087 --> 00:00:33,975
+How DSPy Optimizers Work.
+
+5
+00:00:33,975 --> 00:00:43,687
+A DSPy optimizer (teleprompter) takes three inputs: your program, a training set of examples, and a metric function that scores a prediction.
+
+6
+00:00:43,687 --> 00:00:49,587
+It then explores the space of prompts and few-shot demonstrations to maximize the metric.
+
+7
+00:00:49,587 --> 00:01:03,250
+Two workhorses: BootstrapFewShot runs your program on training inputs, keeps the successful traces (those the metric approves), and uses them as few-shot demonstrations — letting the model teach itself which examples work.
+
+8
+00:01:03,250 --> 00:01:16,812
+MIPRO/MIPROv2 goes further, jointly optimizing the instructions and the example selection using Bayesian-style search, proposing candidate instructions and evaluating them on a validation set.
+
+9
+00:01:16,812 --> 00:01:21,062
+The deep idea: this is automatic context engineering.
+
+10
+00:01:21,062 --> 00:01:34,400
+The few-shot examples are high-signal context (Module 1), and the optimizer is selecting and ordering that context to maximize downstream quality — the manual craft of choosing exemplars becomes a search problem.
+
+11
+00:01:34,400 --> 00:01:36,050
+Key point.
+
+12
+00:01:36,050 --> 00:01:47,937
+Optimizers (BootstrapFewShot, MIPRO) search instructions and few-shot demos to maximize a metric — turning manual exemplar selection into automatic context engineering.
+
+13
+00:01:47,937 --> 00:01:52,212
+There is a diagram here illustrating how these components relate.
+
+14
+00:01:52,212 --> 00:02:00,137
+Here is a code example: Compiling a retrieval augmented generation (RAG) Program With a RAGAS-Style Metric.
+
+15
+00:02:00,137 --> 00:02:08,725
+The metric is the optimization target — make it your real quality goal (Module 8 evaluators), or you optimize the wrong thing.
+
+16
+00:02:08,725 --> 00:02:16,525
+auto='medium' trades search budget for quality; heavier settings search longer for higher-quality compiled prompts.
+
+17
+00:02:16,525 --> 00:02:24,700
+Always compare on a held-out devset never seen during compilation — otherwise you measure memorization, not generalization.
+
+18
+00:02:24,700 --> 00:02:28,900
+Optimized versus Hand-Tuned: Evaluating Honestly.
+
+19
+00:02:28,900 --> 00:02:35,137
+An optimizer is only trustworthy if you evaluate it honestly, which means three guardrails.
+
+20
+00:02:35,137 --> 00:02:46,912
+Hold out a test set the optimizer never touches — compiling on data and then scoring on the same data measures overfitting, not skill, exactly the leakage trap from Module 8.1.
+
+21
+00:02:46,912 --> 00:02:54,512
+Compare against a real baseline — your current hand-tuned pipeline — so the gain is meaningful, not a number in a vacuum.
+
+22
+00:02:54,512 --> 00:03:09,325
+Watch for overfitting to the metric: if your metric is narrow (only faithfulness), the optimizer may exploit it (terse, hedge-heavy answers that are technically grounded but unhelpful), so use a composite metric covering correctness and groundedness.
+
+23
+00:03:09,325 --> 00:03:22,950
+When done right, DSPy compilation typically lifts quality several points over hand-tuning and, just as valuably, re-compiles when you switch models — the optimization is reproducible, not a one-off artisanal effort.
+
+24
+00:03:22,950 --> 00:03:31,575
+This is the payoff of the whole module: context (instructions and exemplars) selected by measured optimization instead of intuition.
+
+25
+00:03:31,575 --> 00:03:33,225
+Key point.
+
+26
+00:03:33,225 --> 00:03:42,950
+Evaluate compiled programs on a held-out set against a real baseline with a composite metric — optimization beats hand-tuning only when measured honestly.
+
+27
+00:03:42,950 --> 00:03:44,912
+Important warning.
+
+28
+00:03:44,912 --> 00:03:51,337
+Common Mistake: Compiling and evaluating on the same data, then celebrating a huge jump.
+
+29
+00:03:51,337 --> 00:03:53,887
+That number is memorization.
+
+30
+00:03:53,887 --> 00:04:01,787
+Reserve a test split the optimizer never sees, or you will ship a pipeline that aced your dataset and fails real users.
+
+31
+00:04:01,787 --> 00:04:03,137
+Tip.
+
+32
+00:04:03,137 --> 00:04:16,137
+Pro Tip: Save the compiled program (.save()) and treat the artifact like model weights — version it, attach the metric scores, and recompile in CI when the model, corpus, or metric changes.
+
+33
+00:04:16,137 --> 00:04:20,987
+Compiled prompts are reproducible assets, not throwaway strings.
+
+34
+00:04:20,987 --> 00:04:23,912
+Let us recap the key takeaways.
+
+35
+00:04:23,912 --> 00:04:32,812
+1. DSPy optimizers search instructions and few-shot demonstrations to maximize a metric — automatic context engineering.
+
+36
+00:04:32,980 --> 00:04:41,930
+2. BootstrapFewShot self-selects successful traces as demos; MIPRO jointly optimizes instructions and example selection.
+
+37
+00:04:41,880 --> 00:04:49,705
+3. Make the metric your real quality goal (Module 8 evaluators), ideally composite to prevent metric-gaming.
+
+38
+00:04:49,705 --> 00:04:58,292
+4. Always evaluate optimized versus hand-tuned on a held-out set; compiled prompts are versioned, recompilable assets.
+

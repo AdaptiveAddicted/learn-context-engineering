@@ -1,0 +1,156 @@
+1
+00:00:00,100 --> 00:00:10,412
+mem0 gave you a focused memory layer; now you need memory that lives inside an enterprise application stack with auth, scaling, and compliance baked in.
+
+2
+00:00:10,362 --> 00:00:22,837
+Semantic Kernel plus Azure AI Search is Microsoft's answer: persistent memory over a managed vector index, scoped by user and session, with retention policies you can defend to an auditor.
+
+3
+00:00:22,837 --> 00:00:31,000
+This lesson builds session- and user-scoped memory on the managed stack and confronts the retention questions that hobby projects ignore.
+
+4
+00:00:31,000 --> 00:00:34,375
+Memory as a Connector Over a Vector Store.
+
+5
+00:00:34,375 --> 00:00:45,350
+Semantic Kernel treats memory as a pluggable store behind a uniform interface: you save text records with an embedding and metadata, and you search them by semantic similarity.
+
+6
+00:00:45,350 --> 00:00:58,712
+Backing it with Azure AI Search gives you a managed, scalable vector index (everything from Module 2.4) with enterprise features — security trimming, scaling, and integration with Azure identity.
+
+7
+00:00:58,712 --> 00:01:07,187
+The pattern is the same extract-and-retrieve loop as mem0, but the store is a production search service rather than a local index.
+
+8
+00:01:07,187 --> 00:01:21,800
+You define a collection per memory scope, save consolidated facts as records tagged with user_id and session_id, and at inference you search the right collection with the right filter so a user only ever retrieves their memories.
+
+9
+00:01:21,800 --> 00:01:30,287
+The connector abstraction means you can develop against an in-memory store and swap to Azure AI Search for production with minimal code change.
+
+10
+00:01:30,287 --> 00:01:31,937
+Key point.
+
+11
+00:01:31,937 --> 00:01:42,900
+Semantic Kernel exposes memory as a save/search connector; backing it with Azure AI Search adds managed scale, security trimming, and identity integration.
+
+12
+00:01:42,900 --> 00:01:48,150
+Here is a code example: User- and Session-Scoped Memory in Semantic Kernel.
+
+13
+00:01:48,150 --> 00:01:57,237
+user_id and session_id are filterable fields — the basis for scoping retrieval so users never see each other's memories.
+
+14
+00:01:57,237 --> 00:02:05,612
+created_at enables retention/expiry policies: a scheduled job can purge records older than the policy window.
+
+15
+00:02:05,612 --> 00:02:14,262
+The filter enforces per-user isolation at query time — a hard requirement for multi-tenant, compliant memory (Module 10).
+
+16
+00:02:14,262 --> 00:02:16,287
+Session versus.
+
+17
+00:02:16,287 --> 00:02:19,275
+User Scope and Retention Policies.
+
+18
+00:02:19,275 --> 00:02:23,350
+Enterprise memory needs explicit scoping and retention.
+
+19
+00:02:23,350 --> 00:02:33,325
+Session-scoped memory lives for one conversation and is discarded (or archived) when it ends — good for transient working context that should not persist.
+
+20
+00:02:33,325 --> 00:02:41,100
+User-scoped memory persists across sessions and is the durable preference/fact store that makes the assistant feel personal.
+
+21
+00:02:41,100 --> 00:02:45,650
+Organization-scoped memory (shared knowledge) is broader still.
+
+22
+00:02:45,650 --> 00:03:04,925
+You implement scope with filter fields (as above) and retention with a created_at/expires_at field plus a scheduled purge: support tickets might retain memory for 90 days, a personal assistant indefinitely (with user consent), a regulated workflow for a legally-defined period.
+
+23
+00:03:04,925 --> 00:03:11,137
+Retention is not a feature you bolt on later — it is a compliance requirement that shapes the schema.
+
+24
+00:03:11,137 --> 00:03:20,162
+Design it in from the first record, because retrofitting deletion and expiry onto a memory store full of unscoped data is painful and risky.
+
+25
+00:03:20,162 --> 00:03:21,812
+Key point.
+
+26
+00:03:21,812 --> 00:03:31,487
+Implement session/user/org scope with filter fields and retention with timestamp fields plus a scheduled purge — design both in from the start.
+
+27
+00:03:31,487 --> 00:03:32,837
+Tip.
+
+28
+00:03:32,837 --> 00:03:43,100
+Pro Tip: Develop against Semantic Kernel's in-memory or volatile store for fast local iteration, then swap the connector to Azure AI Search for production.
+
+29
+00:03:43,100 --> 00:03:49,525
+The record model and save/search code stay identical — only the collection wiring changes.
+
+30
+00:03:49,525 --> 00:03:51,487
+Important warning.
+
+31
+00:03:51,487 --> 00:03:56,637
+Compliance note: Per-user filters must be enforced server-side and tested.
+
+32
+00:03:56,637 --> 00:04:03,025
+A bug that lets one user's filter retrieve another user's memories is a serious data-leak incident.
+
+33
+00:04:03,025 --> 00:04:09,287
+Treat scope filters as security controls, not conveniences, and cover them with tests.
+
+34
+00:04:09,287 --> 00:04:12,212
+Let us recap the key takeaways.
+
+35
+00:04:12,212 --> 00:04:21,587
+1. Semantic Kernel exposes memory as a save/search connector; Azure AI Search backs it with managed scale and security trimming.
+
+36
+00:04:21,587 --> 00:04:30,537
+2. Scope memory with filterable user_id/session_id fields so retrieval is isolated per user and session.
+
+37
+00:04:30,537 --> 00:04:38,425
+3. Retention needs timestamp fields plus a scheduled purge — design scope and retention into the schema from the start.
+
+38
+00:04:38,425 --> 00:04:40,625
+4. Per-user
+
+39
+00:04:40,780 --> 00:04:48,030
+scope filters are security controls: enforce server-side and cover with tests to prevent cross-user leakage.
+

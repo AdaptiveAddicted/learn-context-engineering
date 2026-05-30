@@ -1,0 +1,184 @@
+1
+00:00:00,100 --> 00:00:05,525
+Before we descend into chunking, re-rankers, and graph stores, you need a map.
+
+2
+00:00:05,475 --> 00:00:17,487
+Every context-engineering system — whether it is a weekend retrieval augmented generation (RAG) demo or Microsoft Copilot — is the same six-stage pipeline wearing different clothes.
+
+3
+00:00:17,487 --> 00:00:23,375
+Internalize this skeleton now and every later lesson will snap onto it like a labeled bone.
+
+4
+00:00:23,375 --> 00:00:26,300
+The Six-Stage Context Pipeline.
+
+5
+00:00:26,300 --> 00:00:35,562
+The end-to-end flow is: Ingest Index Retrieve Assemble Generate Observe, with a feedback loop from observation back into every earlier stage.
+
+6
+00:00:35,562 --> 00:00:39,000
+Ingest loads and normalizes raw sources.
+
+7
+00:00:39,000 --> 00:00:43,475
+Index chunks, embeds, and stores them for fast lookup.
+
+8
+00:00:43,475 --> 00:00:49,775
+Retrieve selects candidate context for a given query (dense, sparse, hybrid, graph).
+
+9
+00:00:49,775 --> 00:00:57,775
+Assemble is the heart of context engineering: re-rank, compress, budget, and order the winners into the actual window.
+
+10
+00:00:57,775 --> 00:01:02,500
+Generate runs the model, possibly in an agentic loop with tools.
+
+11
+00:01:02,500 --> 00:01:10,162
+Observe traces, evaluates, and costs every run, feeding metrics back so you can tune the upstream stages.
+
+12
+00:01:10,162 --> 00:01:16,275
+Most teams obsess over Retrieve and ignore Assemble and Observe — which is exactly backwards.
+
+13
+00:01:16,275 --> 00:01:17,925
+Key point.
+
+14
+00:01:17,925 --> 00:01:27,350
+Every context system is six stages: Ingest, Index, Retrieve, Assemble, Generate, Observe — with Observe feeding back into all of them.
+
+15
+00:01:27,350 --> 00:01:31,625
+There is a diagram here illustrating how these components relate.
+
+16
+00:01:31,625 --> 00:01:37,350
+Mapping open source software (OSS) and Microsoft Tools onto the Stages.
+
+17
+00:01:37,350 --> 00:01:46,275
+Each stage has mature options on both sides of the OSS / Microsoft divide, and a key skill of this course is choosing deliberately.
+
+18
+00:01:46,275 --> 00:01:53,100
+Ingest: LangChain/LlamaIndex loaders, Unstructured, or Azure Document Intelligence.
+
+19
+00:01:53,100 --> 00:02:02,637
+Index: pgvector, Qdrant, FAISS, or Azure AI Search; embeddings from OpenAI, Cohere, BGE, or Azure OpenAI.
+
+20
+00:02:02,637 --> 00:02:10,762
+Retrieve: LlamaIndex/Haystack retrievers and rerankers, or Azure AI Search hybrid + semantic ranker.
+
+21
+00:02:10,762 --> 00:02:19,400
+Assemble: LangChain/LlamaIndex postprocessors and your own budget-aware assembler, with GraphRAG community context.
+
+22
+00:02:19,400 --> 00:02:27,400
+Generate: LangGraph or Semantic Kernel for orchestration; OpenAI, Azure OpenAI, or OSS models.
+
+23
+00:02:27,400 --> 00:02:34,375
+Observe: RAGAS, Phoenix/Arize, LangSmith, or Azure AI Foundry evaluations.
+
+24
+00:02:34,375 --> 00:02:40,837
+You will build with both stacks so you can justify each choice on cost, control, and compliance.
+
+25
+00:02:40,837 --> 00:02:42,487
+Key point.
+
+26
+00:02:42,487 --> 00:02:51,262
+Both OSS and Microsoft offer a full toolchain per stage; the engineering skill is choosing on cost, control, and compliance.
+
+27
+00:02:51,262 --> 00:02:54,212
+Why 'Assemble' Is the Center of Gravity.
+
+28
+00:02:54,212 --> 00:02:57,275
+Retrieve answers 'what could go in the window?
+
+29
+00:02:57,275 --> 00:03:02,612
+Assemble answers 'what will go in the window, in what order, at what token cost?
+
+30
+00:03:02,612 --> 00:03:07,725
+This is where context engineering distinguishes itself from plain RAG.
+
+31
+00:03:07,725 --> 00:03:18,300
+Re-ranking (Module 3), compression and pruning (Module 6), token budgeting (Module 6), and the lost-in-the-middle ordering from this module all live in Assemble.
+
+32
+00:03:18,300 --> 00:03:26,150
+A mediocre retriever feeding a disciplined assembler often beats a great retriever feeding a dumb 'concatenate top-10' step.
+
+33
+00:03:26,150 --> 00:03:38,262
+Keep your eye on this stage as the course unfolds; the capstone framework (Module 11) is essentially a pluggable, observable, budget-aware Assemble layer wrapped around interchangeable retrievers.
+
+34
+00:03:38,262 --> 00:03:40,087
+Interview tip.
+
+35
+00:03:40,087 --> 00:03:46,112
+Interview Tip: When asked to 'design a RAG system,' do not start at the vector DB.
+
+36
+00:03:46,112 --> 00:03:54,700
+Sketch the six stages, name a concrete tool per stage, and then say where you would spend your reliability budget — Assemble and Observe.
+
+37
+00:03:54,700 --> 00:03:58,975
+That framing signals senior-level systems thinking immediately.
+
+38
+00:03:58,975 --> 00:04:00,412
+Note.
+
+39
+00:04:00,412 --> 00:04:04,700
+Note: Keep this diagram open as a personal scorecard.
+
+40
+00:04:04,700 --> 00:04:10,450
+As you finish each module, write the one or two techniques you learned into the matching stage.
+
+41
+00:04:10,450 --> 00:04:16,512
+By the capstone you will have a complete, tool-annotated reference architecture you authored yourself.
+
+42
+00:04:16,512 --> 00:04:19,437
+Let us recap the key takeaways.
+
+43
+00:04:19,437 --> 00:04:27,925
+1. Every context system reduces to six stages: Ingest, Index, Retrieve, Assemble, Generate, Observe.
+
+44
+00:04:27,925 --> 00:04:34,937
+2. Observe closes the loop, feeding evaluation and cost metrics back into the upstream stages.
+
+45
+00:04:34,937 --> 00:04:43,537
+3. Both OSS and Microsoft provide a complete per-stage toolchain; choose deliberately on cost, control, and compliance.
+
+46
+00:04:43,537 --> 00:04:50,150
+4. Assemble is the center of gravity for context engineering and the core of the capstone framework.
+

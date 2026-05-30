@@ -1,0 +1,176 @@
+1
+00:00:00,100 --> 00:00:06,275
+Knowing the taxonomy is theory; making memory work is a brutally practical problem of writes.
+
+2
+00:00:06,225 --> 00:00:13,875
+Store too eagerly and your memory fills with duplicates, contradictions, and trivia until retrieval returns noise.
+
+3
+00:00:13,875 --> 00:00:18,212
+Store too timidly and the agent forgets the things that mattered.
+
+4
+00:00:18,212 --> 00:00:29,825
+mem0 exists to solve exactly this — an extract-update-retrieve layer that decides what is worth remembering, reconciles it with what you already know, and serves it back on demand.
+
+5
+00:00:29,825 --> 00:00:33,387
+This lesson builds disciplined long-term memory.
+
+6
+00:00:33,387 --> 00:00:36,387
+Extract, Update, Retrieve.
+
+7
+00:00:36,387 --> 00:00:41,025
+mem0 implements long-term memory as a three-phase loop.
+
+8
+00:00:41,025 --> 00:00:54,000
+Extract: after an interaction, an large language model (LLM) pulls out candidate durable facts ('user is vegetarian', 'prefers email over phone') rather than storing the raw transcript.
+
+9
+00:00:54,000 --> 00:01:06,637
+Update: each candidate is reconciled against existing memories — is this new (add), a duplicate (skip), a refinement (merge), or a contradiction of an older fact (update/replace)?
+
+10
+00:01:06,637 --> 00:01:12,000
+This reconciliation is the heart of the system and what prevents the memory from rotting.
+
+11
+00:01:12,000 --> 00:01:20,300
+Retrieve: at inference, relevant memories are fetched by semantic similarity to the current context and injected into the window.
+
+12
+00:01:20,300 --> 00:01:27,062
+The store underneath is typically a vector index (optionally augmented with a graph for related facts).
+
+13
+00:01:27,062 --> 00:01:33,437
+The result is a compact, current, non-redundant set of facts instead of an ever-growing log.
+
+14
+00:01:33,437 --> 00:01:35,087
+Key point.
+
+15
+00:01:35,087 --> 00:01:40,925
+mem0 runs extract (distill facts) update (reconcile versus.
+
+16
+00:01:40,925 --> 00:01:46,925
+existing: add/merge/replace) retrieve (inject relevant memories).
+
+17
+00:01:46,925 --> 00:01:51,200
+There is a diagram here illustrating how these components relate.
+
+18
+00:01:51,200 --> 00:01:55,687
+Here is a code example: Disciplined Memory with mem0.
+
+19
+00:01:55,687 --> 00:02:04,812
+memory.add does NOT store the message verbatim — an LLM extracts durable facts, so trivia and phrasing noise stay out of memory.
+
+20
+00:02:04,812 --> 00:02:13,350
+user_id scopes memory per user — essential for privacy, access control, and the right-to-be-forgotten (Module 10).
+
+21
+00:02:13,350 --> 00:02:21,700
+The contradicting statement triggers an UPDATE: mem0 replaces 'prefers email' rather than storing a conflicting duplicate.
+
+22
+00:02:21,700 --> 00:02:25,275
+Write Policies That Avoid Redundancy and Drift.
+
+23
+00:02:25,275 --> 00:02:40,475
+The failure mode of naive memory is drift: contradictory facts coexist ('prefers email' AND 'prefers phone'), duplicates pile up, and stale facts are never retired, so retrieval surfaces noise and the agent acts on outdated beliefs.
+
+24
+00:02:40,475 --> 00:02:44,750
+A disciplined write policy counters this with explicit rules.
+
+25
+00:02:44,750 --> 00:02:49,725
+Deduplicate before adding (semantic match against existing memories).
+
+26
+00:02:49,725 --> 00:02:56,600
+Reconcile contradictions by recency or explicit user correction, replacing rather than appending.
+
+27
+00:02:56,600 --> 00:03:03,450
+Decay or expire time-sensitive facts ('current project = X' should not outlive the project).
+
+28
+00:03:03,450 --> 00:03:11,875
+Gate by importance — not every utterance deserves to be remembered; store preferences and stable facts, not one-off small talk.
+
+29
+00:03:11,875 --> 00:03:27,475
+mem0 handles much of this, but you still tune the extraction prompt and importance threshold for your domain, and you validate memory quality with the same eval mindset as retrieval (Module 8): does the memory the agent retrieves actually improve its answers?
+
+30
+00:03:27,475 --> 00:03:29,125
+Key point.
+
+31
+00:03:29,125 --> 00:03:38,600
+Good write policies deduplicate, reconcile contradictions by recency, expire stale facts, and gate by importance to prevent memory drift.
+
+32
+00:03:38,600 --> 00:03:40,562
+Important warning.
+
+33
+00:03:40,562 --> 00:03:47,412
+Privacy is a write decision: Every fact you durably store about a user is a data-governance liability.
+
+34
+00:03:47,412 --> 00:03:56,762
+Scope memory per user, support deletion (right to be forgotten), avoid storing sensitive PII as memories, and make retention explicit.
+
+35
+00:03:56,762 --> 00:04:01,412
+Memory and privacy are inseparable — revisited in Module 10.
+
+36
+00:04:01,412 --> 00:04:02,762
+Tip.
+
+37
+00:04:02,762 --> 00:04:10,400
+Pro Tip: Log every memory write with its trigger and the reconciliation decision (add/merge/replace).
+
+38
+00:04:10,400 --> 00:04:20,412
+When an agent later behaves on a wrong belief, this audit trail tells you exactly which interaction wrote the bad memory — debugging memory without it is guesswork.
+
+39
+00:04:20,412 --> 00:04:23,337
+Let us recap the key takeaways.
+
+40
+00:04:23,337 --> 00:04:32,700
+1. mem0 implements long-term memory as extract (distill facts), update (reconcile), and retrieve (inject relevant).
+
+41
+00:04:32,700 --> 00:04:41,375
+2. Reconciliation — add/merge/replace against existing memories — is what stops memory from rotting into noise.
+
+42
+00:04:41,375 --> 00:04:46,500
+3. Disciplined write policies deduplicate, resolve contradictions
+
+43
+00:04:46,660 --> 00:04:51,422
+by recency, expire stale facts, and gate by importance.
+
+44
+00:04:51,372 --> 00:04:58,235
+4. Memory is a privacy surface: scope per user, support deletion, and audit every write.
+

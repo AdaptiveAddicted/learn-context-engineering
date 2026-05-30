@@ -1,0 +1,82 @@
+{
+  "moduleId": "mod-05",
+  "quizTitle": "Check: Agentic Context & Just-in-Time Retrieval",
+  "questions": [
+    {
+      "id": "q-05-01",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Which practice best protects an agent's attention budget when designing its tools?",
+      "options": [
+        { "id": "a", "text": "Keep the tool set minimal and orthogonal, and bound tool results at the source — minimal fields, truncation, capped counts, and handles for fetching detail on demand.", "correct": true },
+        { "id": "b", "text": "Register all available tools every turn so the model always has every option in view.", "correct": false },
+        { "id": "c", "text": "Return full database rows and entire file contents so the model never lacks detail.", "correct": false },
+        { "id": "d", "text": "Write long, verbose descriptions on every tool to eliminate any ambiguity.", "correct": false }
+      ],
+      "explanation": "Correct: tool schemas are always-on context and tool results pollute the window, so you keep tools few/orthogonal and bound outputs at the source (return handles, not dumps). (b) burns tokens and increases mis-selection. (c) is the classic tool-result pollution that floods the window. (d) trades one form of bloat for another; concise, distinct descriptions beat verbose ones.",
+      "relatedLesson": "les-05-01"
+    },
+    {
+      "id": "q-05-02",
+      "type": "scenario",
+      "difficulty": "medium",
+      "question": "You are building an agent over a large, navigable repository (code + wiki) where the relevant files are discoverable mainly through exploration, and keeping the window lean matters more than shaving latency. Compare eager (pre-computed) retrieval with just-in-time (agentic) retrieval for this case and recommend an approach.",
+      "rubric": [
+        "Identifies JIT/agentic retrieval as the better fit: large navigable corpus, relevance found by exploration, keeps the window lean by fetching on demand.",
+        "Explains eager retrieval pre-loads context in one round-trip — best when the needed context is knowable from the query alone.",
+        "Recommends a layered/hybrid pattern: a small eager grounded core plus JIT tools for the long tail.",
+        "Notes JIT's trade-offs: extra round-trips/latency, many small calls, and reliance on the agent navigating well.",
+        "Mentions self-describing identifiers (file paths, titles, IDs) as free progressive disclosure that guides navigation."
+      ],
+      "sampleAnswer": "For a large repo where relevance is discovered by browsing, just-in-time retrieval fits best: the agent works from lightweight identifiers (paths, IDs, links) and fetches file contents only when it decides they matter, keeping the window lean. Pure eager retrieval would either miss files that only exploration surfaces or flood the context. But starting with zero context is risky, so I'd use a layered design — eagerly load a small grounded core (e.g., the repo map / key entry points) and expose JIT read tools for the long tail. I'd accept the extra round-trips as the cost, and lean on self-describing paths so the agent can navigate cheaply.",
+      "pitfalls": [
+        "Pre-loading the whole repository and flooding the window with mostly-irrelevant content.",
+        "Going pure JIT with no eager core, so the agent starts ungrounded and may never find what eager retrieval would have guaranteed."
+      ],
+      "explanation": "Eager retrieval front-loads context in one shot (good when needs are predictable); JIT keeps the window lean by fetching on demand (good for large navigable corpora). The robust answer is layered: eager core plus JIT tail, with self-describing identifiers as built-in progressive disclosure.",
+      "relatedLesson": "les-05-02"
+    },
+    {
+      "id": "q-05-03",
+      "type": "code-completion",
+      "difficulty": "medium",
+      "question": "Complete the corrective-RAG routing function so it generates when results are sufficient OR the retry cap is reached, and otherwise rewrites the query and retrieves again:",
+      "codeTemplate": "def route(state) -> str:\n    # Stop looping once docs are relevant OR we hit the retry cap.\n    if state.get(\"_relevant\") or state[\"tries\"] >= ___1___:\n        return \"generate\"\n    return ___2___",
+      "blanks": [
+        { "id": "___1___", "answer": "2", "hint": "A hard retry cap that prevents an infinite retrieve/rewrite loop." },
+        { "id": "___2___", "answer": "\"rewrite\"", "hint": "Improve the query, then retrieve again." }
+      ],
+      "explanation": "Corrective RAG grades relevance before generating and routes to a query rewrite when results are weak — but the loop MUST be capped (tries >= 2) or a hard query can spin forever, multiplying cost and latency. Always pair the grade-and-rewrite pattern with a bounded retry count and a checkpointer for the typed state.",
+      "relatedLesson": "les-05-03"
+    },
+    {
+      "id": "q-05-04",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "In a sub-agent (orchestrator-worker) architecture, what should cross the boundary from a research sub-agent back to the orchestrator?",
+      "options": [
+        { "id": "a", "text": "Only a narrow, distilled (ideally typed) summary — the conclusions, not the 50k tokens of raw exploration — so the orchestrator's window stays lean.", "correct": true },
+        { "id": "b", "text": "The sub-agent's entire context window, copied verbatim into the orchestrator.", "correct": false },
+        { "id": "c", "text": "Nothing — sub-agents cannot return anything to the orchestrator.", "correct": false },
+        { "id": "d", "text": "All raw tool outputs, so the orchestrator can re-verify every step itself.", "correct": false }
+      ],
+      "explanation": "Correct: the entire point of sub-agents is context isolation — each explores in its own window and returns a distilled summary, keeping the orchestrator clean. (b) is context bleed, which defeats the isolation. (c) is wrong; the handoff is the mechanism. (d) re-pollutes the orchestrator with the raw exploration you isolated in the first place. Use a narrow typed handoff payload and an external shared store for bulk data.",
+      "relatedLesson": "les-05-04"
+    },
+    {
+      "id": "q-05-05",
+      "type": "coding-challenge",
+      "difficulty": "hard",
+      "question": "Implement a just-in-time `read_doc` tool that reads one file under a knowledge-base root, rejects path-traversal attempts (tool inputs are untrusted), and bounds the returned payload.",
+      "starterCode": "import pathlib\n\nKB = pathlib.Path(\"knowledge_base\")\n\ndef read_doc(path: str, max_chars: int = 6000) -> str:\n    \"\"\"Read ONE doc by relative path under KB. Reject any path that escapes\n    KB (e.g. '../../etc/passwd'). Return at most max_chars characters.\"\"\"\n    pass",
+      "solutionCode": "import pathlib\n\nKB = pathlib.Path(\"knowledge_base\")\n\ndef read_doc(path: str, max_chars: int = 6000) -> str:\n    target = (KB / path).resolve()\n    root = KB.resolve()\n    if not str(target).startswith(str(root)):\n        raise ValueError(\"Access outside knowledge_base is denied.\")\n    return target.read_text(encoding=\"utf-8\")[:max_chars]",
+      "hints": [
+        "Resolve the joined path with .resolve() so '..' segments are collapsed to a real absolute path.",
+        "Compare the resolved target against the resolved KB root; reject anything that does not stay inside it.",
+        "Truncate to max_chars so a single JIT read cannot blow the context budget."
+      ],
+      "explanation": "JIT retrieval hands the agent identifiers and fetches on demand, but tool inputs are untrusted, so a path-traversal guard is mandatory — resolve then verify containment. Bounding the payload (max_chars) keeps a single read from flooding the window, consistent with bounding tool results at the source.",
+      "relatedLesson": "les-05-02"
+    }
+  ]
+}

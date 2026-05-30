@@ -1,0 +1,60 @@
+{
+  "lessonId": "les-04-01",
+  "title": "Why Baseline RAG Fails: Connecting the Dots",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Ask your beautifully tuned hybrid-plus-rerank RAG system 'what are the main themes across all our incident reports this year?' and watch it flail. It retrieves five reports, summarizes those five, and confidently misses the other two hundred. This is not a tuning failure — it is an architectural ceiling. Baseline RAG retrieves *local* neighborhoods of similar text; some questions require a *global*, connected view of the whole corpus. That gap is why knowledge graphs exist."
+      },
+      {
+        "type": "concept",
+        "heading": "The Query Classes Baseline RAG Cannot Reach",
+        "body": "Vector RAG answers 'what does the corpus say about X?' by finding the chunks most similar to X. Three query classes break that model. **Global / aggregative** questions ('what are the top themes?', 'summarize our entire policy posture') need information from *all* documents, not the top-k most similar — there is no single chunk that contains the answer. **Multi-hop** questions ('which vendors are connected to the supplier that caused the March outage?') require chaining facts across documents that share no vocabulary, so similarity search never links them. **Thematic / relational** questions ('how are these three projects related?') depend on *relationships between entities*, which flat chunks do not encode. In all three, the answer is not *in* any chunk — it is *between* them.",
+        "keyPoint": "Baseline RAG retrieves locally similar chunks; global, multi-hop, and thematic questions need information that lives between documents, not inside one.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TB\n    subgraph Baseline[Baseline vector RAG]\n      Q1[Query] --> S[Top-k similar chunks]\n      S --> A1[Answer from a local neighborhood]\n    end\n    subgraph Graph[GraphRAG]\n      Q2[Query] --> E[Entities + relationships]\n      E --> COM[Communities + summaries]\n      COM --> A2[Answer synthesized across the whole corpus]\n    end\n    A1 -.->|fails on global/multi-hop/thematic| X[Incomplete answer]\n    style A2 fill:#0d5c3f,color:#fff\n    style X fill:#5c1e1e,color:#fff"
+        }
+      },
+      {
+        "type": "concept",
+        "heading": "How Knowledge Graphs Connect the Dots",
+        "body": "A knowledge graph models the corpus as **entities** (nodes: people, systems, vendors, policies) linked by **relationships** (edges: 'caused', 'reports-to', 'depends-on') extracted from the text, each grounded in source passages. This structure does three things flat chunks cannot. It makes **multi-hop traversal** explicit — you can walk 'outage → caused-by → supplier → also-supplies → vendor' as graph edges rather than hoping similarity links them. It enables **community detection**: clustering densely connected entities into themes, each with a generated summary, so global questions are answered from pre-computed community summaries instead of raw chunks. And it preserves **provenance**: every node and edge points back to the text it came from, so answers stay citable. Graphs do not replace vector RAG; they add a *relational* retrieval mode for the questions vectors cannot reach.",
+        "keyPoint": "Graphs encode entities, relationships, and communities — enabling multi-hop traversal and global summarization while preserving provenance."
+      },
+      {
+        "type": "concept",
+        "heading": "When Not to Reach for a Graph",
+        "body": "Graphs are not free. Building one means an LLM extraction pass over the whole corpus (expensive), a graph store to operate, and re-extraction when documents change. For corpora of mostly independent facts answered by single-chunk lookups — FAQs, product specs, support snippets — baseline hybrid RAG is cheaper and just as good. The honest decision rule: reach for GraphRAG when your *important* questions are global, multi-hop, or thematic and when entities and relationships genuinely recur across documents. If users mostly ask 'what is the X limit?' style questions, a graph is over-engineering. The strongest systems are hybrid: vector/keyword retrieval for local lookups, graph retrieval for connected reasoning, fused at assembly time (you build exactly this in lesson 04-04).",
+        "keyPoint": "Use graphs when key questions are global/multi-hop/thematic and entities recur; stick with baseline RAG for independent single-chunk facts."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: When asked 'when does RAG break?', name the three classes precisely — global aggregation, multi-hop, and thematic/relational — and explain that the answer lives *between* documents. Then say GraphRAG complements rather than replaces vector RAG. That nuance separates senior from junior answers."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Adopting GraphRAG because it is trendy, then paying for whole-corpus LLM extraction to answer questions a $0.001 vector lookup already handled. Match the retrieval architecture to the *question distribution*, not the hype cycle."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Baseline RAG hits an architectural ceiling on global, multi-hop, and thematic questions whose answers live between documents.",
+          "Knowledge graphs encode entities, relationships, and communities, enabling traversal and global summarization with provenance.",
+          "GraphRAG complements, not replaces, vector RAG — local lookups stay with vectors, connected reasoning goes to the graph.",
+          "Only build a graph when important questions are relational and entities recur; otherwise it is costly over-engineering."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "20 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["baseline RAG limitations", "global queries", "multi-hop reasoning", "knowledge graph", "community detection", "provenance"],
+    "nextLesson": "les-04-02"
+  }
+}

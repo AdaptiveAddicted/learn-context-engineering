@@ -1,0 +1,168 @@
+1
+00:00:00,100 --> 00:00:10,762
+You cannot make a model immune to being fooled, so defense is about layers: reduce the chance of a successful injection, and contain the blast radius when one slips through.
+
+2
+00:00:10,712 --> 00:00:20,400
+No single control is sufficient — a guardrail catches known patterns but misses novel ones, isolation limits damage but does not prevent the hijack.
+
+3
+00:00:20,400 --> 00:00:30,800
+The durable strategy is defense in depth: spotlighting and guardrails at the input, least-privilege tools and isolation in the middle, output filtering at the exit.
+
+4
+00:00:30,800 --> 00:00:39,537
+This lesson builds that stack with Azure AI Content Safety prompt shields plus an open source software (OSS) guardrail layer.
+
+5
+00:00:39,537 --> 00:00:41,950
+The Defense-in-Depth Stack.
+
+6
+00:00:41,950 --> 00:00:48,987
+Four complementary controls, each addressing a different part of the attack chain from lesson 10-01.
+
+7
+00:00:48,987 --> 00:01:03,062
+Spotlighting marks untrusted content so the model knows to treat it as data, not instructions — delimiting retrieved text with clear boundaries, or encoding it (datamarking) so injected commands lose their imperative force.
+
+8
+00:01:03,062 --> 00:01:18,612
+Guardrails screen input and output: a classifier (Azure Content Safety prompt shields, or an OSS layer like NeMo Guardrails / Llama Guard / Rebuff) detects injection attempts and unsafe content before and after the model runs.
+
+9
+00:01:18,612 --> 00:01:34,262
+Least-privilege tool design is the most important structural defense: give the agent the minimum tools and permissions for its task, scope credentials tightly, and require confirmation for high-impact actions — so a hijacked model simply cannot do much.
+
+10
+00:01:34,262 --> 00:01:47,862
+Isolation quarantines untrusted processing: handle untrusted content in a separate context or sub-agent that has no tools and no access to secrets, then pass only validated results to the privileged path.
+
+11
+00:01:47,862 --> 00:01:53,762
+Together these turn a single point of failure into a chain an attacker must break at every link.
+
+12
+00:01:53,762 --> 00:01:55,412
+Key point.
+
+13
+00:01:55,412 --> 00:02:06,000
+Defense in depth: spotlight untrusted content, screen with guardrails, design least-privilege tools, and isolate untrusted processing from privileged paths.
+
+14
+00:02:06,000 --> 00:02:10,275
+There is a diagram here illustrating how these components relate.
+
+15
+00:02:10,275 --> 00:02:16,212
+Here is a code example: Prompt Shields, Spotlighting, and an OSS Guardrail Layer.
+
+16
+00:02:16,212 --> 00:02:25,600
+Prompt Shields scans BOTH the user prompt AND retrieved documents — essential because indirect injection lives in the documents, not the user text.
+
+17
+00:02:25,600 --> 00:02:35,475
+Datamarking + explicit delimiters tell the model the content is untrusted data; injected imperatives lose force when clearly framed as reference material.
+
+18
+00:02:35,475 --> 00:02:45,550
+allowed_tools enforces least privilege — even a successful hijack can only reach the minimal toolset, and secrets never enter the prompt context.
+
+19
+00:02:45,550 --> 00:02:48,737
+Combining Azure and OSS Layers.
+
+20
+00:02:48,737 --> 00:02:55,800
+A robust deployment blends managed and open-source controls so no single vendor or technique is your only line.
+
+21
+00:02:55,800 --> 00:03:14,112
+Azure AI Content Safety prompt shields give you a maintained, continuously-updated classifier for known injection and jailbreak patterns across both user input and documents, plus the broader safety categories (hate, violence, etc.) — low-effort, high-coverage for known threats.
+
+22
+00:03:14,112 --> 00:03:34,887
+OSS guardrail layers (NeMo Guardrails for programmable rails, Llama Guard for an open safety classifier, Rebuff for injection-specific heuristics, Guardrails AI for output schema/validation) add customizable, self-hostable defenses and catch domain-specific patterns the managed service does not know about.
+
+23
+00:03:34,887 --> 00:03:48,225
+Layer them: shields as the broad first filter, an OSS rail for your specific policies, spotlighting on every retrieved chunk, least privilege on every tool, and output filtering before anything reaches the user.
+
+24
+00:03:48,225 --> 00:03:59,212
+Critically, verify the stack works — feed it known injection payloads in your eval set (Module 8's safety/indirect-attack evaluators) and confirm it blocks them.
+
+25
+00:03:59,212 --> 00:04:03,312
+Defenses you do not test are defenses you do not have.
+
+26
+00:04:03,312 --> 00:04:04,962
+Key point.
+
+27
+00:04:04,962 --> 00:04:16,575
+Blend Azure Content Safety shields (broad, maintained) with OSS rails (customizable, self-hosted), and verify the whole stack with injection payloads in your evals.
+
+28
+00:04:16,575 --> 00:04:18,537
+Important warning.
+
+29
+00:04:18,537 --> 00:04:23,287
+Common Mistake: Relying on a single guardrail and calling it secure.
+
+30
+00:04:23,287 --> 00:04:28,662
+Classifiers miss novel attacks, and clever payloads evade pattern matching.
+
+31
+00:04:28,662 --> 00:04:32,050
+Without least-privilege tools and isolation
+
+32
+00:04:32,212 --> 00:04:36,549
+behind the guardrail, one bypass is total compromise.
+
+33
+00:04:36,499 --> 00:04:38,849
+Layers, not a wall.
+
+34
+00:04:38,849 --> 00:04:40,199
+Tip.
+
+35
+00:04:40,199 --> 00:04:44,162
+Pro Tip: Make least privilege the load-bearing control.
+
+36
+00:04:44,162 --> 00:04:50,424
+Guardrails reduce probability of a hijack; least-privilege tool scoping reduces impact.
+
+37
+00:04:50,424 --> 00:04:58,999
+Since you can never drive probability to zero, an agent that physically cannot exfiltrate data is worth more than a smarter classifier.
+
+38
+00:04:58,999 --> 00:05:01,924
+Let us recap the key takeaways.
+
+39
+00:05:01,924 --> 00:05:08,537
+1. No single control suffices; defend in depth across input, middle, and output.
+
+40
+00:05:08,537 --> 00:05:17,312
+2. Spotlighting (delimiting/datamarking) frames retrieved content as untrusted data so embedded instructions lose force.
+
+41
+00:05:17,312 --> 00:05:26,087
+3. Azure Content Safety prompt shields scan user input AND documents; combine with OSS rails for customizable coverage.
+
+42
+00:05:26,087 --> 00:05:34,449
+4. Least-privilege tool design bounds impact — the durable defense — and you must test the stack with real injection payloads.
+

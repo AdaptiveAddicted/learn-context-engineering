@@ -1,0 +1,76 @@
+{
+  "moduleId": "mod-06",
+  "quizTitle": "Check: Context Compression, Summarization & Pruning",
+  "questions": [
+    {
+      "id": "q-06-01",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "When tuning a compaction (summarize-and-reinitialize) prompt, why optimize for recall before precision?",
+      "options": [
+        { "id": "a", "text": "The costs are asymmetric: a too-long summary only wastes a few tokens, but silently dropping a decision, fact, or constraint can cause a catastrophic wrong action later.", "correct": true },
+        { "id": "b", "text": "Precision cannot be measured on summaries, so recall is the only option.", "correct": false },
+        { "id": "c", "text": "Recall and precision mean the same thing in the context of compaction.", "correct": false },
+        { "id": "d", "text": "Models are incapable of producing precise summaries.", "correct": false }
+      ],
+      "explanation": "Correct: omitting a load-bearing decision/constraint is far more dangerous than including a few extra tokens, so you tune for recall first, then tighten precision. (b) is false — precision (no padding) is measurable. (c) conflates distinct ideas: recall = kept what mattered, precision = avoided noise. (d) is wrong; the issue is the asymmetric cost, not capability. Compaction also preserves open tasks and keeps source handles, discarding stale tool output.",
+      "relatedLesson": "les-06-01"
+    },
+    {
+      "id": "q-06-02",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Why is extractive compression the safer default over abstractive compression for re-ranked RAG chunks?",
+      "options": [
+        { "id": "a", "text": "Extractive selects existing sentences verbatim, so it preserves exact wording and citations and cannot hallucinate; abstractive rewrites and can subtly distort facts.", "correct": true },
+        { "id": "b", "text": "Abstractive compression is always both slower and less compressive.", "correct": false },
+        { "id": "c", "text": "Extractive requires an LLM call per chunk while abstractive does not.", "correct": false },
+        { "id": "d", "text": "Extractive can invent new connecting facts to fill gaps between sentences.", "correct": false }
+      ],
+      "explanation": "Correct: because extractive compression only selects sentences that already exist, it is faithful and citation-safe, which is why it is the default; abstractive is denser but risks distortion. (b) overstates — abstractive is often denser, just riskier. (c) is roughly backwards; abstractive is the one that rewrites. (d) describes abstractive's failure mode, not extractive's. Compression lives in the Assemble stage, after re-ranking and before the budget check.",
+      "relatedLesson": "les-06-02"
+    },
+    {
+      "id": "q-06-03",
+      "type": "code-completion",
+      "difficulty": "medium",
+      "question": "Complete the elastic token budget so retrieval and history share whatever remains after reserving response headroom, the system prompt, and tool schemas:",
+      "codeTemplate": "@dataclass\nclass Budget:\n    total: int = 16_000\n    response_headroom: int = 4_000\n    system: int = 1_500\n    tools: int = 1_500\n    def elastic(self) -> int:\n        # tokens left for retrieval + history to compete over\n        return self.total - self.___1___ - self.system - self.___2___",
+      "blanks": [
+        { "id": "___1___", "answer": "response_headroom", "hint": "Always reserve room for the model's own reply." },
+        { "id": "___2___", "answer": "tools", "hint": "The always-on tool-schema region." }
+      ],
+      "explanation": "Token budgeting allocates named, prioritized regions that compete under a fixed total: reserve response headroom, the system prompt, and tool schemas first, and whatever is left is the elastic pool that retrieval and history share — retrieval filled rank-order, history filled recent-first. Compaction, compression, and notes are the tactics; budgeting is the strategy that governs them.",
+      "relatedLesson": "les-06-04"
+    },
+    {
+      "id": "q-06-04",
+      "type": "multiple-choice",
+      "difficulty": "hard",
+      "question": "What is the cardinal rule for tool-result clearing when using an external notes store?",
+      "options": [
+        { "id": "a", "text": "Never clear a result before its value is durably captured in NOTES — write first, then clear — and keep the most recent one or two results verbatim.", "correct": true },
+        { "id": "b", "text": "Clear every tool result immediately after it returns, to reclaim the most budget.", "correct": false },
+        { "id": "c", "text": "Tool results must never be cleared under any circumstances.", "correct": false },
+        { "id": "d", "text": "Clear the result first, then extract the salient fact from what remains.", "correct": false }
+      ],
+      "explanation": "Correct: the write-before-clear invariant prevents amnesia — you extract the salient fact into NOTES, then clear the bulky raw result, keeping recent results verbatim and preserving tool_call_id. (b) clears before capturing, losing information. (c) gives up the budget savings entirely. (d) inverts the order, so you clear the very data you needed to read. Notes are an idempotent, key-addressed store outside the window.",
+      "relatedLesson": "les-06-03"
+    },
+    {
+      "id": "q-06-05",
+      "type": "coding-challenge",
+      "difficulty": "hard",
+      "question": "Implement graceful degradation for context assembly: fill already-re-ranked chunks (best-first) into the context until a token cap, dropping the weakest tail that doesn't fit. Return the chosen chunks and the tokens used.",
+      "starterCode": "def fill_budget(ranked_chunks, cap, count_tokens):\n    \"\"\"ranked_chunks: list[str], best-first.\n    cap: max tokens for the retrieved-context region.\n    count_tokens: callable(str) -> int.\n    Return (chosen_chunks, used_tokens); drop the weakest tail that won't fit.\"\"\"\n    pass",
+      "solutionCode": "def fill_budget(ranked_chunks, cap, count_tokens):\n    chosen, used = [], 0\n    for ch in ranked_chunks:\n        t = count_tokens(ch)\n        if used + t > cap:\n            break\n        chosen.append(ch)\n        used += t\n    return chosen, used",
+      "hints": [
+        "The chunks arrive best-first from the re-ranker, so fill in order and stop when the next chunk would overflow the cap.",
+        "Track a running token total; never append a chunk that pushes you past the cap.",
+        "Breaking on the first overflow drops the lowest-ranked tail first — the graceful-degradation rule (shed weak chunks before protected regions)."
+      ],
+      "explanation": "Graceful degradation sheds the least-relevant content first: filling rank-order until the cap drops the weakest chunks, never the system prompt or question (those are protected in higher-priority regions). In a fuller implementation you would log what was dropped, so silent truncation never hides a missing answer.",
+      "relatedLesson": "les-06-04"
+    }
+  ]
+}

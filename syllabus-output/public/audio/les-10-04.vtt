@@ -1,0 +1,148 @@
+1
+00:00:00,100 --> 00:00:08,450
+Technical controls — redaction, guardrails, access filters — are necessary but not sufficient for an enterprise deployment.
+
+2
+00:00:08,400 --> 00:00:19,112
+Regulators, auditors, and your own risk committee will ask a different question: not 'is the code secure?' but 'can you demonstrate this system is governed, fair, and accountable?
+
+3
+00:00:19,112 --> 00:00:25,600
+Responsible AI is the framework that turns scattered controls into a defensible governance posture.
+
+4
+00:00:25,600 --> 00:00:39,687
+For a context-engineering pipeline touching real user data, mapping your design to recognized frameworks like the NIST AI RMF and Microsoft's Responsible AI Standard is what makes it deployable in a regulated environment.
+
+5
+00:00:39,687 --> 00:00:44,537
+Mapping to NIST AI RMF and Microsoft Responsible AI.
+
+6
+00:00:44,537 --> 00:00:49,237
+Two complementary frameworks structure enterprise AI governance.
+
+7
+00:00:49,237 --> 00:01:13,750
+The NIST AI Risk Management Framework organizes work into four functions: Govern (policies, roles, accountability across the org), Map (identify context and risks of the specific system), Measure (assess and track risks quantitatively — your Module 8 evals and Module 10 safety tests live here), and Manage (prioritize and act on risks, including incident response).
+
+8
+00:01:13,750 --> 00:01:26,500
+Microsoft's Responsible AI Standard operationalizes six principles: fairness, reliability & safety, privacy & security, inclusiveness, transparency, and accountability.
+
+9
+00:01:26,500 --> 00:01:55,587
+The exercise is to map each component of your context pipeline to these controls: retrieval and generation quality map to reliability (measured by RAGAS/Foundry); PII redaction and access control map to privacy & security (Module 10.3); injection defenses map to safety (Module 10.2); the eval and monitoring gates map to NIST's Measure function; and the logging/audit trail underpins accountability and transparency.
+
+10
+00:01:55,587 --> 00:02:03,037
+This mapping is not bureaucracy — it is how you prove, control by control, that the system meets a recognized bar.
+
+11
+00:02:03,037 --> 00:02:04,687
+Key point.
+
+12
+00:02:04,687 --> 00:02:17,737
+Map every pipeline component to NIST AI RMF functions (Govern/Map/Measure/Manage) and Microsoft RAI principles (fairness, safety, privacy, transparency, accountability).
+
+13
+00:02:17,737 --> 00:02:22,012
+There is a diagram here illustrating how these components relate.
+
+14
+00:02:22,012 --> 00:02:25,850
+Auditability and Logging for Regulated Deployments.
+
+15
+00:02:25,850 --> 00:02:33,975
+Accountability is impossible without evidence, so a regulated context pipeline needs a deliberate auditability strategy.
+
+16
+00:02:33,975 --> 00:02:53,062
+Log the decision trail for every request: the requesting identity, the query, which documents were retrieved (by id, not raw PII content), which tools were invoked, the model and version used, the guardrail verdicts, and the final response — enough to reconstruct why the system produced an output.
+
+17
+00:02:53,062 --> 00:03:10,400
+This is the governance payoff of the Module 8 tracing infrastructure: the same spans that help you debug also satisfy auditors, provided they capture identity and decision points and redact sensitive content (a trace full of PII is itself a violation, per the last lesson).
+
+18
+00:03:10,400 --> 00:03:23,262
+Pair logs with versioning — of prompts (or DSPy-compiled artifacts from Module 9), eval datasets, models, and the index — so you can answer 'what exactly was deployed when this decision was made?
+
+19
+00:03:23,262 --> 00:03:33,650
+Layer in human oversight for high-stakes actions (the confirmation gates from least-privilege design) and a documented incident-response path for when a control fails.
+
+20
+00:03:33,650 --> 00:03:43,437
+Together these create a system that is not merely secure but demonstrably governed — the difference between a prototype and something an enterprise risk committee will approve.
+
+21
+00:03:43,437 --> 00:03:45,087
+Key point.
+
+22
+00:03:45,087 --> 00:03:57,287
+Auditability needs a redacted decision trail (identity, retrieved doc ids, tools, model version, guardrail verdicts) plus versioning, human oversight, and incident response.
+
+23
+00:03:57,287 --> 00:03:59,112
+Interview tip.
+
+24
+00:03:59,112 --> 00:04:14,550
+Interview Tip: When asked about deploying large language models (LLMs) in a regulated industry, do not just list technical controls — frame them within NIST AI RMF and Microsoft's RAI principles, and stress the audit trail.
+
+25
+00:04:14,550 --> 00:04:22,100
+Demonstrating governance and accountability, not just security, is what separates a senior answer from a junior one.
+
+26
+00:04:22,100 --> 00:04:23,537
+Note.
+
+27
+00:04:23,537 --> 00:04:28,687
+Note: Responsible AI is continuous, not a launch checkbox.
+
+28
+00:04:28,687 --> 00:04:35,600
+NIST's Manage function and Foundry's continuous monitoring (Module 8.3) mean you re-measure
+
+29
+00:04:35,764 --> 00:04:44,364
+fairness, safety, and quality on live traffic over time — governance is an operating practice, not a one-time certification.
+
+30
+00:04:44,314 --> 00:04:45,664
+Tip.
+
+31
+00:04:45,664 --> 00:04:52,139
+Pro Tip: Build the audit log as a first-class output of the pipeline, not a debug afterthought.
+
+32
+00:04:52,139 --> 00:05:05,714
+If your tracing already captures spans per stage (Module 8.2), extend those spans with identity, doc ids, and guardrail verdicts — one observability system serves both debugging and compliance.
+
+33
+00:05:05,714 --> 00:05:08,639
+Let us recap the key takeaways.
+
+34
+00:05:08,639 --> 00:05:16,051
+1. Responsible AI turns scattered technical controls into a defensible, demonstrable governance posture.
+
+35
+00:05:16,051 --> 00:05:24,339
+2. Map pipeline components to NIST AI RMF (Govern/Map/Measure/Manage) and Microsoft RAI principles.
+
+36
+00:05:24,339 --> 00:05:32,889
+3. A regulated deployment needs a redacted decision trail, artifact versioning, human oversight, and incident response.
+
+37
+00:05:32,889 --> 00:05:42,201
+4. Governance is continuous: re-measure fairness, safety, and quality on live traffic, reusing the Module 8 observability stack.
+

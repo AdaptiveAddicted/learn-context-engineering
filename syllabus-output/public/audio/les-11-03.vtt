@@ -1,0 +1,172 @@
+1
+00:00:00,100 --> 00:00:03,687
+A retriever and assembler answer a single question.
+
+2
+00:00:03,637 --> 00:00:14,912
+A system remembers across turns, decides when to retrieve versus answer directly, can take multiple steps to solve hard queries, and is hardened against attack on every request.
+
+3
+00:00:14,912 --> 00:00:32,862
+This lesson wires three more modules into the framework: long-term memory (Module 7), an agentic orchestration loop (Module 5) built with LangGraph or Semantic Kernel, and the security controls (Module 10) integrated into the request path rather than bolted on the side.
+
+4
+00:00:32,862 --> 00:00:37,787
+After this, the framework is no longer a pipeline — it is an agent.
+
+5
+00:00:37,787 --> 00:00:40,662
+Memory and Agentic Orchestration.
+
+6
+00:00:40,662 --> 00:00:45,087
+Two upgrades turn the linear pipeline into an adaptive agent.
+
+7
+00:00:45,087 --> 00:01:09,200
+Memory (the MemoryStore interface from 11-01) gives the system continuity: short-term memory holds the current conversation (recent turns, injected into the assembler), while long-term memory (Module 7, for example, mem0 or a vector-backed store) persists durable facts about the user and prior sessions, retrieved and added to context when relevant.
+
+8
+00:01:09,200 --> 00:01:12,600
+The assembler already reserves budget for it.
+
+9
+00:01:12,600 --> 00:01:32,862
+Agentic orchestration (Module 5) replaces the fixed retrieveanswer flow with a loop that decides what to do: a graph of nodes — route, retrieve, grade-relevance, generate, reflect — where the model can choose to retrieve again with a rewritten query if the first results were poor, or answer directly if no retrieval is needed.
+
+10
+00:01:32,862 --> 00:01:46,925
+LangGraph models this as an explicit state machine (nodes + conditional edges), giving you a debuggable, resumable graph; Semantic Kernel offers the same with planners and a tighter Microsoft/Azure integration.
+
+11
+00:01:46,925 --> 00:02:03,375
+Either way, the framework's stages (retriever, compressor, assembler) become nodes the agent orchestrates, and the agent's state carries the query, retrieved context, memory, and a step counter (with a budget cap from Module 8.4 to bound retries).
+
+12
+00:02:03,375 --> 00:02:05,025
+Key point.
+
+13
+00:02:05,025 --> 00:02:17,100
+Memory adds continuity (short + long term via MemoryStore); an agentic loop (LangGraph/Semantic Kernel) orchestrates the framework's stages as nodes with bounded retries.
+
+14
+00:02:17,100 --> 00:02:21,375
+There is a diagram here illustrating how these components relate.
+
+15
+00:02:21,375 --> 00:02:26,950
+Here is a code example: A LangGraph Agent Loop With Guardrails in the Request Path.
+
+16
+00:02:26,950 --> 00:02:36,225
+Guardrails are a NODE in the graph, not an external wrapper — security lives inside the request path so every request is screened by construction.
+
+17
+00:02:36,225 --> 00:02:48,000
+Retrieval passes user_groups for security trimming (Module 10.3); memory is read and fed to the assembler, integrating Modules 7 and 11-02.
+
+18
+00:02:48,000 --> 00:02:57,662
+should_retry caps retries at 3 — the budget cap from Module 8.4 that prevents an agent loop from running (and costing) unbounded.
+
+19
+00:02:57,662 --> 00:03:01,150
+Integrating Guardrails Into the Request Path.
+
+20
+00:03:01,150 --> 00:03:12,287
+The critical design choice from Module 10 is where security lives: not as a decorator someone might forget, but as nodes inside the agent graph that every request must traverse.
+
+21
+00:03:12,287 --> 00:03:44,612
+The request path becomes: input guardrail (prompt shields scan query + retrieved docs for injection, lesson 10.2) ACL-scoped retrieval (security trimming by user_groups, lesson 10.3) spotlighted assembly (retrieved content delimited as untrusted data) least-privilege generation (the agent has only the minimal tools) output guardrail + redaction (filter unsafe content and mask any PII before the response leaves, lessons 10.2/10.3).
+
+22
+00:03:44,612 --> 00:03:56,225
+Because these are graph nodes, they are unavoidable — you cannot accidentally route around them — and they are observable, each emitting a span and a verdict into the audit trail (Module 10.4).
+
+23
+00:03:56,225 --> 00:04:10,150
+This is defense in depth made structural: the same orchestration graph that makes the agent capable also makes it secure, because every capability (retrieve, generate, use a tool) is gated by a control on the path to it.
+
+24
+00:04:10,150 --> 00:04:18,362
+Memory writes are similarly governed — you redact before persisting, so long-term memory never becomes a PII reservoir.
+
+25
+00:04:18,362 --> 00:04:20,012
+Key point.
+
+26
+00:04:20,012 --> 00:04:31,737
+Guardrails are graph nodes on the request path (input shield ACL retrieval spotlight least-privilege gen output filter+redact), making security unavoidable and observable.
+
+27
+00:04:31,737 --> 00:04:33,700
+Important warning.
+
+28
+00:04:33,700 --> 00:04:38,275
+Critical: Redact before writing to memory, not just before
+
+29
+00:04:38,428 --> 00:04:40,140
+responding.
+
+30
+00:04:40,090 --> 00:04:47,740
+Long-term memory persists across sessions; an unredacted PII fact written once leaks on every future retrieval.
+
+31
+00:04:47,740 --> 00:04:54,178
+The memory write node must apply the same redaction as the output path (Module 10.3).
+
+32
+00:04:54,178 --> 00:04:55,528
+Tip.
+
+33
+00:04:55,528 --> 00:04:59,690
+Pro Tip: Always cap the agent loop with a step budget.
+
+34
+00:04:59,690 --> 00:05:06,990
+An unbounded retry-on-poor-results loop is both a cost runaway (Module 8.4) and a DoS vector.
+
+35
+00:05:06,990 --> 00:05:13,478
+The steps < 3 guard is non-negotiable in production — make the cap configurable but never absent.
+
+36
+00:05:13,478 --> 00:05:15,303
+Interview tip.
+
+37
+00:05:15,303 --> 00:05:28,128
+Interview Tip: When describing an agentic retrieval augmented generation (RAG) system, emphasize that guardrails and access control are nodes in the orchestration graph, not external middleware.
+
+38
+00:05:28,128 --> 00:05:36,640
+Security that is structurally on the request path, observable, and unavoidable is a far stronger answer than 'we add a content filter.
+
+39
+00:05:36,640 --> 00:05:39,565
+Let us recap the key takeaways.
+
+40
+00:05:39,565 --> 00:05:48,890
+1. Memory (short + long term via MemoryStore) gives continuity; an agentic loop orchestrates the framework's stages as nodes.
+
+41
+00:05:48,890 --> 00:05:59,990
+2. LangGraph (explicit state machine) or Semantic Kernel (Azure-integrated) model the retrieve/grade/generate/reflect loop with bounded retries.
+
+42
+00:05:59,990 --> 00:06:11,003
+3. Guardrails belong inside the request path as graph nodes — input shield, ACL retrieval, spotlighting, least-privilege gen, output filter+redact.
+
+43
+00:06:11,003 --> 00:06:19,953
+4. Cap the agent loop with a step budget, and redact before writing to memory so long-term memory never becomes a PII reservoir.
+

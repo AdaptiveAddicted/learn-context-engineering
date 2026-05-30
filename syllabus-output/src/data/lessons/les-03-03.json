@@ -1,0 +1,62 @@
+{
+  "lessonId": "les-03-03",
+  "title": "Azure AI Search Hybrid + Semantic Ranker",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Everything you just built by hand — hybrid fusion, cross-encoder re-ranking, even answer extraction — Azure AI Search offers as configured features rather than code you maintain. For enterprise teams that value managed reliability over low-level control, this is the fast path to a high-precision retrieval layer. In this lesson you wire up a single hybrid query that does dense + sparse fusion *and* semantic re-ranking, then harvest semantic captions and answers to assemble higher-signal context."
+      },
+      {
+        "type": "concept",
+        "heading": "Three Layers in One Query",
+        "body": "An Azure AI Search hybrid query stacks three retrieval techniques. **Layer 1 — vector search** runs HNSW ANN over your embedding field. **Layer 2 — keyword (BM25) search** runs the inverted index over the same documents, and the service fuses the two lists with Reciprocal Rank Fusion automatically. **Layer 3 — the semantic ranker** then re-scores the fused top results with a Microsoft-trained cross-encoder-style model, producing a re-ordered list plus two bonus artifacts: **semantic captions** (the most relevant extracted snippet per document, optionally highlighted) and **semantic answers** (a directly extracted span that may answer the query outright). You configured RRF and a reranker in earlier lessons; here the same architecture is one method call with `query_type='semantic'`.",
+        "keyPoint": "One Azure AI Search hybrid query = vector + BM25 fused by RRF, then re-ranked by a semantic ranker that also returns captions and answers."
+      },
+      {
+        "type": "code-example",
+        "heading": "Hybrid + Semantic Query with Captions and Answers",
+        "language": "python",
+        "code": "import os\nfrom azure.search.documents import SearchClient\nfrom azure.search.documents.models import VectorizedQuery, QueryType, QueryAnswerType, QueryCaptionType\nfrom azure.core.credentials import AzureKeyCredential\n\nsearch = SearchClient(\n    endpoint=os.environ[\"AZURE_SEARCH_ENDPOINT\"],\n    index_name=\"handbook\",\n    credential=AzureKeyCredential(os.environ[\"AZURE_SEARCH_KEY\"]),\n)\n\nquery = \"how long until my session times out?\"\nq_vec = embed(query, 1536)  # same model used to index the documents\n\nresults = search.search(\n    search_text=query,                       # drives BM25 (sparse)\n    vector_queries=[VectorizedQuery(          # drives vector (dense)\n        vector=q_vec, k_nearest_neighbors=50, fields=\"embedding\")],\n    query_type=QueryType.SEMANTIC,           # turn on the semantic ranker\n    semantic_configuration_name=\"default\",   # defined on the index\n    query_caption=QueryCaptionType.EXTRACTIVE,\n    query_answer=QueryAnswerType.EXTRACTIVE,\n    top=5,\n    select=[\"id\", \"text\", \"section\"],\n    filter=\"tenant_id eq 'acme'\",            # security/data-scoping filter\n)\n\n# A semantic answer, when present, is a high-signal span to feature first.\nfor ans in results.get_answers() or []:\n    print(\"ANSWER:\", ans.text, \"(score\", round(ans.score, 2), \")\")\n\nfor doc in results:\n    caption = (doc.get(\"@search.captions\") or [{}])\n    snippet = caption[0].text if caption and caption[0] else doc[\"text\"][:80]\n    print(round(doc[\"@search.reranker_score\"], 2), doc[\"section\"], \"->\", snippet)\n# ANSWER: Sessions expire after 15 minutes idle. (score 0.94 )\n# 2.71 Security -> Sessions expire after 15 minutes idle. To change this, an admin...",
+        "annotations": [
+          { "line": 16, "note": "Passing both search_text and vector_queries triggers hybrid retrieval; the service fuses them with RRF before re-ranking." },
+          { "line": 19, "note": "query_type=SEMANTIC activates the cross-encoder-style re-ranker; @search.reranker_score (0-4) replaces the raw fusion score for ordering." },
+          { "line": 24, "note": "The OData filter scopes results to a tenant — essential for multi-tenant and access-controlled retrieval (Module 10)." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Turning Captions and Answers into Higher-Signal Context",
+        "body": "The semantic ranker's captions and answers are a gift to context assembly. A **semantic answer** is an extracted span the ranker believes directly answers the query; when its confidence is high, you can feature it at the very top of the context (recall the primacy effect from Module 1) or even short-circuit to it for simple factoid questions. **Semantic captions** are the single most relevant passage within each document — so instead of stuffing the whole chunk into the window, you can assemble the *caption* and keep the full text available only on demand. This is compression-for-free: you let the managed ranker tell you which sentences matter, then send only those, spending your token budget on signal. Use the `reranker_score` (0-4 scale) as a quality gate: drop documents below a threshold rather than always taking a fixed top-k.",
+        "keyPoint": "Feature high-confidence semantic answers first and assemble captions instead of full chunks to spend tokens on signal."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Gate on the absolute `reranker_score`, not just rank. If the best document scores 1.2 out of 4, your corpus probably lacks the answer — returning 'I don't know' beats confidently citing a weak match. This single threshold prevents a large class of hallucinations."
+      },
+      {
+        "type": "callout",
+        "style": "note",
+        "body": "📎 **Note**: The semantic ranker is a managed model you cannot fine-tune, which is the trade-off for zero ops. If you need full control over the re-ranking model or must run on-prem, the OSS cross-encoder path from the previous lesson is your alternative."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "One Azure AI Search hybrid+semantic query does vector + BM25 + RRF fusion + cross-encoder re-ranking in a single call.",
+          "Semantic answers and captions are extracted high-signal spans you can feature first or assemble in place of full chunks.",
+          "Use the 0-4 reranker_score as an absolute quality gate to suppress weak matches and reduce hallucination.",
+          "The trade-off vs. OSS is control: a managed, non-tunable ranker in exchange for no operational burden."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "26 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["Azure AI Search hybrid", "semantic ranker", "semantic captions", "semantic answers", "reranker score gating"],
+    "nextLesson": "les-03-04"
+  }
+}

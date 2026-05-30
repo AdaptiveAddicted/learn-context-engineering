@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-05-01",
+  "title": "Tool & Function Calling as a Context Contract",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Every tool you give an agent is a double-edged sword. Its *schema* sits in the context window on every single turn, taxing the attention budget whether or not the tool is used. Its *results* flood back into the window, often as verbose JSON the model must wade through. Tools are how agents act on the world — and one of the largest, most overlooked sources of context pollution. Treating tool design as context engineering, not just API design, is what separates agents that scale from agents that drown."
+      },
+      {
+        "type": "concept",
+        "heading": "The Schema Is Always-On Context",
+        "body": "When you register ten tools, every one of their names, descriptions, and parameter schemas is serialized into the context on *every* inference, before the model has done anything. Twenty richly-documented tools can easily consume thousands of tokens of permanent overhead and, worse, *confuse* the model: overlapping or vaguely-described tools raise the chance it picks the wrong one or hallucinates parameters. The design principles follow directly from Module 1's attention-budget thinking. Keep the tool *set* minimal and orthogonal — no two tools should plausibly answer the same request. Make each description token-efficient but unambiguous. Use clear, non-overlapping parameter names. The schema is a *contract*: it tells the model exactly what it can do and how, and every ambiguity in that contract is paid for in wrong tool calls.",
+        "keyPoint": "Tool schemas are always-on context: keep the set minimal and orthogonal, with clear non-overlapping contracts, to protect the attention budget.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "sequenceDiagram\n    participant U as User\n    participant M as Model (context window)\n    participant T as Tool\n    Note over M: Tool schemas occupy context every turn\n    U->>M: Question\n    M->>T: tool_call(args)  // contract: name + params\n    T-->>M: result (can be huge JSON)\n    Note over M: Result now pollutes context\\nuntil cleared/compressed\n    M->>U: Answer"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Designing a Bounded, Token-Efficient Tool",
+        "language": "python",
+        "code": "from pydantic import BaseModel, Field\nfrom typing import Literal\n\nclass SearchTicketsArgs(BaseModel):\n    \"\"\"Search support tickets. Use ONLY for ticket lookups, not general Q&A.\"\"\"\n    query: str = Field(description=\"Free-text search over ticket titles/bodies\")\n    status: Literal[\"open\", \"closed\", \"all\"] = \"open\"\n    limit: int = Field(default=5, ge=1, le=10,\n                       description=\"Max tickets; keep small to bound context\")\n\ndef search_tickets(args: SearchTicketsArgs) -> dict:\n    rows = db.query(args.query, status=args.status, limit=args.limit)\n    # BOUND the result: return only high-signal fields + a handle for detail.\n    return {\n        \"tickets\": [\n            {\"id\": r.id, \"title\": r.title, \"status\": r.status,\n             \"summary\": r.summary[:160]}   # truncate verbose bodies\n            for r in rows\n        ],\n        \"hint\": \"Call get_ticket(id) for full body only if needed.\",\n    }\n\n# Tool schema as exposed to the model (OpenAI/Azure OpenAI tool format):\nTOOL_SPEC = {\n    \"type\": \"function\",\n    \"function\": {\n        \"name\": \"search_tickets\",\n        \"description\": SearchTicketsArgs.__doc__,\n        \"parameters\": SearchTicketsArgs.model_json_schema(),\n    },\n}\n# Result for a 5-ticket search: ~300 tokens instead of ~4,000 of raw rows.",
+        "annotations": [
+          { "line": 8, "note": "Capping limit at 10 in the schema makes it impossible for the model to request an unbounded, context-flooding result." },
+          { "line": 14, "note": "Return only load-bearing fields and truncate bodies — the tool result is context, so design it for tokens, not completeness." },
+          { "line": 20, "note": "Progressive disclosure: hand back a handle (get_ticket(id)) instead of full bodies, fetched only if the agent actually needs detail." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Bounding Tool Results So They Don't Pollute",
+        "body": "Tool *results* are usually the bigger problem than schemas. A naive `search` tool that returns ten full database rows, or a `read_file` that dumps a 5,000-line file, injects thousands of tokens that linger in history for the rest of the session, degrading every subsequent turn (context rot, Module 1). The discipline is to **bound results at the tool boundary**: return only the fields that matter, truncate long text, cap the number of items, and prefer returning *handles* (ids, paths, URLs) the agent can expand on demand over dumping everything up front. This is the bridge to the next lesson's just-in-time retrieval. A well-designed tool returns the *minimum* the agent needs to decide its next step, plus a cheap way to get more — never the maximum it might conceivably want.",
+        "keyPoint": "Bound tool results at the source: minimal fields, truncated text, capped counts, and handles for on-demand expansion."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Security note**: Tool results are untrusted context. A ticket body or web page returned by a tool can contain injected instructions (Module 10). Fence tool output as DATA, never auto-execute actions derived from it without validation, and apply least-privilege so a compromised tool result cannot trigger high-impact actions."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: If you have more than ~10-15 tools, do not register them all at once. Group them and expose only the relevant subset per task (tool routing), or load tool definitions just-in-time. Fewer, sharper tools in context beats a sprawling toolbox the model must scan every turn."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Tool schemas are permanent context overhead; keep the set minimal, orthogonal, and unambiguously described.",
+          "Tool results are the larger pollution risk — bound them with minimal fields, truncation, caps, and handles.",
+          "Design tools for tokens and clear contracts, not API completeness; ambiguity is paid for in wrong tool calls.",
+          "Tool output is untrusted: fence it as DATA and apply least-privilege to prevent injection-driven actions."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "24 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["tool schema overhead", "context contract", "bounded tool results", "tool routing", "progressive disclosure"],
+    "nextLesson": "les-05-02"
+  }
+}

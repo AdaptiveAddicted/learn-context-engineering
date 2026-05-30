@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-11-01",
+  "title": "Architecture and Interface Design",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Everything converges here. Over ten modules you built the pieces — chunking, hybrid retrieval, GraphRAG, compression, memory, evaluation, security — as separate techniques. The capstone fuses them into one coherent, production-grade *framework*: a system with clean interfaces where any piece can be swapped, observed, and secured. This first lesson is the most important architectural decision of the whole project: defining the *interfaces*. Get the contracts right and the rest of the build is filling in implementations; get them wrong and you are back to a brittle prompt chain. We design pluggable boundaries for ingestion, retrieval, compression, memory, and assembly, and justify every OSS-vs-Microsoft choice."
+      },
+      {
+        "type": "concept",
+        "heading": "Pluggable Interfaces for Every Stage",
+        "body": "A reference framework is defined by its **seams**, and from lesson 09-04 you know each seam should be a typed contract. The architecture is a pipeline of five pluggable stages, each a Protocol with a typed input and output. **Ingestion** (`Ingestor`): documents in, redacted+chunked+embedded records out (Modules 2, 10.3). **Retrieval** (`Retriever`): a query in, a ranked `RetrievalResult` out — behind this one interface hides vector, hybrid, *and* graph retrieval (Modules 3, 4). **Compression** (`Compressor`): a `RetrievalResult` and a token budget in, a `CompressedContext` out (Module 6). **Memory** (`MemoryStore`): read/write of short- and long-term context keyed by session/user (Module 7). **Assembly** (`Assembler`): query + retrieved + compressed + memory in, a final budget-bounded `AssembledPrompt` out (Modules 1, 6). The discipline: stages communicate *only* through these contracts, never by reaching into each other's internals. That single rule delivers substitutability (swap a retriever implementation freely), testability (unit-test each stage with fabricated inputs), and observability (wrap each interface with a trace span from Module 8.2). The framework *is* the set of interfaces; implementations are interchangeable details.",
+        "keyPoint": "The framework is five typed, pluggable Protocols — Ingestor, Retriever, Compressor, MemoryStore, Assembler — that communicate only through contracts.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    DOCS[Documents] --> ING[Ingestor\\nredact+chunk+embed]\n    ING --> STORE[(Vector + Graph\\n+ Memory stores)]\n    Q[Query] --> RET[Retriever\\nvector|hybrid|graph]\n    STORE --> RET\n    RET --> COMP[Compressor\\nbudget-aware]\n    MEM[MemoryStore] --> ASM\n    COMP --> ASM[Assembler\\nbudget-bounded prompt]\n    ASM --> GEN[Generation + guardrails]\n    GEN --> OUT[Response]\n    GEN -.observe.-> OBS[Tracing + Evals]\n    style RET fill:#1e3a5f,color:#fff\n    style ASM fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "The Framework's Interface Contracts",
+        "language": "python",
+        "code": "from typing import Protocol\nfrom pydantic import BaseModel, Field\n\n# --- Shared typed contracts (the seams) ---\nclass Chunk(BaseModel):\n    id: str; text: str; source: str\n    acl_groups: list[str] = []          # access control (Module 10.3)\n\nclass RetrievalResult(BaseModel):\n    query: str\n    chunks: list[Chunk]\n    scores: list[float]\n\nclass CompressedContext(BaseModel):\n    query: str; text: str\n    token_count: int = Field(le=8000)   # budget invariant (Module 6)\n\nclass AssembledPrompt(BaseModel):\n    system: str; context: str; question: str\n    total_tokens: int = Field(le=8000)\n\n# --- Pluggable stage interfaces (swap implementations freely) ---\nclass Ingestor(Protocol):\n    def ingest(self, docs: list[str], acl: list[str]) -> int: ...\n\nclass Retriever(Protocol):\n    def retrieve(self, query: str, user_groups: list[str]) -> RetrievalResult: ...\n\nclass Compressor(Protocol):\n    def compress(self, r: RetrievalResult, budget: int) -> CompressedContext: ...\n\nclass MemoryStore(Protocol):\n    def read(self, session: str, user: str) -> str: ...\n    def write(self, session: str, user: str, turn: str) -> None: ...\n\nclass Assembler(Protocol):\n    def assemble(self, query: str, ctx: CompressedContext,\n                 memory: str, budget: int) -> AssembledPrompt: ...\n\n# The framework orchestrates interfaces, NOT concrete classes -> fully pluggable.\nclass ContextFramework:\n    def __init__(self, retriever: Retriever, compressor: Compressor,\n                 memory: MemoryStore, assembler: Assembler):\n        self.retriever, self.compressor = retriever, compressor\n        self.memory, self.assembler = memory, assembler",
+        "annotations": [
+          { "line": 7, "note": "acl_groups travels with every Chunk so access control (Module 10.3) is enforceable at retrieval, baked into the contract not bolted on." },
+          { "line": 16, "note": "The token-budget invariant is encoded in the type — an over-budget context is a validation error, unifying Module 6's budgeting with the contract." },
+          { "line": 42, "note": "ContextFramework depends on Protocols, not concrete classes — the essence of pluggability: any conforming retriever/compressor drops in for testing or production." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Justifying OSS vs Microsoft Component Choices",
+        "body": "Pluggable interfaces let you choose each implementation *deliberately*, trading three axes: **cost**, **control**, and **compliance**. For each stage, weigh managed Microsoft services against OSS. **Ingestion/embeddings**: Azure OpenAI embeddings (managed, scalable, in your compliance boundary) vs OSS models on your hardware (no per-token cost, full data control, but you operate it). **Retrieval**: Azure AI Search (managed hybrid + security trimming + vector, great compliance story) vs pgvector/Qdrant (lower cost at scale, full control, self-hosted). **Graph**: Microsoft GraphRAG (turnkey global+local search) vs Neo4j + custom (more control over schema). **Generation**: Azure OpenAI (compliance, SLA, content safety integrated) vs OSS models (cost, data residency on-prem). **Guardrails**: Azure Content Safety (maintained) vs OSS rails (customizable). The defensible pattern is *hybrid*: use Microsoft services where compliance and operational burden dominate (generation, content safety, search for regulated data) and OSS where cost-at-scale and control dominate (self-hosted embeddings, pgvector for high-volume retrieval). Because every choice sits behind a Protocol, these are *reversible* decisions — you can start managed for speed and swap in OSS later for cost, or vice versa, without touching the rest of the framework. That optionality is the entire point of interface-first design.",
+        "keyPoint": "Choose each implementation on cost/control/compliance; a hybrid OSS+Microsoft stack is defensible, and interfaces make every choice reversible."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Design the interfaces *before* writing a single implementation. Sketch the contracts, write the stub Protocols, and even author the contract tests first (TDD). When the seams are right, swapping Azure AI Search for pgvector — or adding graph retrieval — is a localized change, not a rewrite."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: Asked to architect a RAG platform, lead with interfaces and the cost/control/compliance trade-off, not with a specific vector DB. Saying 'I'd put each stage behind a typed contract so components are swappable, then choose managed vs OSS per stage on compliance and cost' signals senior systems thinking."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "The framework is defined by five typed, pluggable Protocols: Ingestor, Retriever, Compressor, MemoryStore, Assembler.",
+          "Stages communicate only through contracts, delivering substitutability, testability, and observability.",
+          "Encode invariants (token budget, ACL groups) directly in the contracts so they are enforced, not assumed.",
+          "Choose each implementation on cost/control/compliance; a hybrid OSS+Microsoft stack behind interfaces keeps decisions reversible."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "40 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["reference framework", "pluggable interfaces", "Protocol-based design", "interface-first architecture", "cost-control-compliance trade-off", "hybrid OSS-Microsoft stack"],
+    "nextLesson": "les-11-02"
+  }
+}

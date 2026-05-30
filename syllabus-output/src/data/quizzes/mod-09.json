@@ -1,0 +1,77 @@
+{
+  "moduleId": "mod-09",
+  "quizTitle": "Check: Structured Outputs & Program Optimization with DSPy",
+  "questions": [
+    {
+      "id": "q-09-01",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Which statement about structured (schema-constrained) outputs is correct?",
+      "options": [
+        { "id": "a", "text": "They guarantee a valid shape (no parse errors), not correct content — a model can still return schema-valid nonsense, so you still verify semantics with evals.", "correct": true },
+        { "id": "b", "text": "They guarantee both a valid shape and correct field values.", "correct": false },
+        { "id": "c", "text": "Constrained decoding (e.g., Outlines/guidance) can still occasionally emit invalid JSON.", "correct": false },
+        { "id": "d", "text": "Field descriptions in the schema are ignored by the model and serve only as documentation.", "correct": false }
+      ],
+      "explanation": "Correct: a valid shape is not correct content — schema constraints stop parse errors, but you still need evals to catch schema-valid-but-wrong outputs. (b) overclaims; structure does not validate truth. (c) is false for constrained decoding, which masks illegal tokens so the shape is guaranteed. (d) is wrong — field descriptions are prompt context that steers the model. The three approaches are native response_format (best where available), tool/function-calling (broad fallback), and constrained decoding (OSS).",
+      "relatedLesson": "les-09-01"
+    },
+    {
+      "id": "q-09-02",
+      "type": "code-completion",
+      "difficulty": "medium",
+      "question": "Complete this DSPy signature and module so it declares typed inputs/outputs and adds an automatic reasoning step before answering:",
+      "codeTemplate": "class GenerateAnswer(dspy.Signature):\n    \"\"\"Answer the question using ONLY the provided context.\"\"\"\n    context: list[str] = dspy.___1___(desc=\"retrieved passages\")\n    question: str = dspy.InputField()\n    answer: str = dspy.___2___(desc=\"concise, grounded, cite source ids\")\n\n# Add an automatic chain-of-thought reasoning step before the answer:\nself.generate = dspy.___3___(GenerateAnswer)",
+      "blanks": [
+        { "id": "___1___", "answer": "InputField", "hint": "Declares a value the module consumes." },
+        { "id": "___2___", "answer": "OutputField", "hint": "Declares a value the module produces." },
+        { "id": "___3___", "answer": "ChainOfThought", "hint": "The module that inserts a reasoning step before producing the output." }
+      ],
+      "explanation": "A DSPy signature declares the typed 'what' (InputField / OutputField with descriptions that act as prompt context), and a module is the 'how': ChainOfThought wraps the signature to generate reasoning before the answer. This decouples program logic from prompt wording, so the compiler can later optimize the actual phrasing.",
+      "relatedLesson": "les-09-02"
+    },
+    {
+      "id": "q-09-03",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "What is the core benefit of DSPy decoupling program logic (signatures/modules) from prompt wording?",
+      "options": [
+        { "id": "a", "text": "When you switch models you recompile rather than re-hand-tuning every prompt, and a compiler can search instructions and few-shot demos to beat human-guessed wording.", "correct": true },
+        { "id": "b", "text": "It eliminates the need for any metric or training data.", "correct": false },
+        { "id": "c", "text": "It makes prompts model-specific and harder to port across models.", "correct": false },
+        { "id": "d", "text": "It removes the need to design signatures thoughtfully.", "correct": false }
+      ],
+      "explanation": "Correct: 'PyTorch for prompts' means you express logic once and let the compiler generate optimized wording, so a model swap is a recompile, not a re-tune. (b) is false — DSPy still needs a metric and examples to optimize against. (c) is the opposite of the benefit; decoupling makes programs portable. (d) is wrong — signatures are the contract and still require careful design.",
+      "relatedLesson": "les-09-02"
+    },
+    {
+      "id": "q-09-04",
+      "type": "multiple-choice",
+      "difficulty": "hard",
+      "question": "You compile a DSPy program with MIPROv2 and see a large score jump on the same data you compiled on. Why is this misleading, and what prevents the trap?",
+      "options": [
+        { "id": "a", "text": "Scoring on the compilation data measures memorization; evaluate on a held-out devset the optimizer never saw, against a real baseline, with a composite metric to prevent metric-gaming.", "correct": true },
+        { "id": "b", "text": "Compilation always overfits, so DSPy optimizers should never be used.", "correct": false },
+        { "id": "c", "text": "The jump is always real because optimizers cannot overfit by construction.", "correct": false },
+        { "id": "d", "text": "Using a single narrow metric (faithfulness only) guarantees honest results.", "correct": false }
+      ],
+      "explanation": "Correct: an optimizer that selects demos/instructions on the training set can memorize it, so honest measurement requires a held-out devset, comparison to a real baseline, and a composite metric. (b) overreacts — held-out evaluation makes optimizers safe and useful. (c) is false; optimizers absolutely can overfit. (d) is the metric-gaming hazard: a single narrow metric is the easiest to game (e.g., maximize faithfulness by refusing to answer).",
+      "relatedLesson": "les-09-03"
+    },
+    {
+      "id": "q-09-05",
+      "type": "coding-challenge",
+      "difficulty": "hard",
+      "question": "Implement a Compressor that honors a typed context contract: join the best-first passages but stop before exceeding the budget, and return a CompressedContext whose token_count never violates the contract's invariant (token_count <= 8000 and <= budget).",
+      "starterCode": "from pydantic import BaseModel, Field\n\nclass CompressedContext(BaseModel):\n    query: str\n    text: str\n    token_count: int = Field(le=8000)   # contract invariant\n\ndef compress(query, passages, budget, count_tokens):\n    \"\"\"passages: list[str], best-first. Join them but stop before exceeding\n    `budget` tokens. Return a CompressedContext whose token_count <= budget.\"\"\"\n    pass",
+      "solutionCode": "from pydantic import BaseModel, Field\n\nclass CompressedContext(BaseModel):\n    query: str\n    text: str\n    token_count: int = Field(le=8000)\n\ndef compress(query, passages, budget, count_tokens):\n    budget = min(budget, 8000)          # never exceed the contract ceiling\n    kept, used = [], 0\n    for p in passages:\n        t = count_tokens(p)\n        if used + t > budget:\n            break\n        kept.append(p)\n        used += t\n    text = \"\\n\\n\".join(kept)\n    return CompressedContext(query=query, text=text, token_count=used)",
+      "hints": [
+        "Clamp the effective budget to the contract ceiling (min(budget, 8000)) so you can never construct an invalid object.",
+        "Accumulate passages best-first and stop before the running token total would exceed the budget.",
+        "Return the CompressedContext with the actual used token count; Pydantic's Field(le=8000) then enforces the invariant at the seam."
+      ],
+      "explanation": "Encoding the invariant in the type (Field(le=8000)) makes an over-budget context a validation error, not a silent bug — the seam is self-checking. This is the typed-context-contract pattern: name the seam, define the contract, and enforce invariants in the contract so each stage is testable and substitutable.",
+      "relatedLesson": "les-09-04"
+    }
+  ]
+}

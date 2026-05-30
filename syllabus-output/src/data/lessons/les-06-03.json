@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-06-03",
+  "title": "Structured Note-Taking and Tool-Result Clearing",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "What if an agent could write things down? Humans offload memory to notebooks precisely because working memory is finite — and an agent's context window is exactly that, a finite working memory. Structured note-taking gives the agent an external scratchpad it reads and writes across turns, and tool-result clearing lets it erase the bulky raw output once the note captures what mattered. Together they let an agent run far longer than its window 'should' allow, by keeping durable knowledge *outside* the context."
+      },
+      {
+        "type": "concept",
+        "heading": "The External NOTES Store",
+        "body": "Instead of relying on the conversation history to remember everything, the agent maintains a persistent **NOTES** structure — a file, a key-value store, a database row — that lives outside the window. After each meaningful step it *writes* a concise note ('confirmed: outage root cause = Vendor-X API; fix owner = Dana'); at the start of relevant steps it *reads* the notes back into context. The window now carries a small, curated NOTES block instead of the full transcript that produced it. This is the agentic version of working from a running document rather than re-reading the entire email thread each time. It pairs naturally with compaction (06-01): notes are the durable knowledge you deliberately preserve, so compaction can discard the raw history that fed them with confidence.",
+        "keyPoint": "An external NOTES store holds durable knowledge outside the window; the agent reads and writes it across turns so history can be safely discarded.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    subgraph Window[Context window]\n      SYS[System] --> NOTES[NOTES block\\nsmall, curated]\n      NOTES --> WORK[Current task turns]\n    end\n    WORK -->|write distilled note| STORE[(External NOTES store)]\n    STORE -->|read relevant notes| NOTES\n    WORK -->|raw tool output| CLEAR[Clear after note written]\n    style STORE fill:#0d5c3f,color:#fff\n    style CLEAR fill:#5c1e1e,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Note-Taking Tools and Tool-Result Clearing",
+        "language": "python",
+        "code": "import json, pathlib\n\nNOTES_PATH = pathlib.Path(\"agent_notes.json\")\n\ndef read_notes() -> dict:\n    return json.loads(NOTES_PATH.read_text()) if NOTES_PATH.exists() else {}\n\ndef write_note(key: str, value: str) -> str:\n    notes = read_notes()\n    notes[key] = value                      # idempotent: overwrite, don't append duplicates\n    NOTES_PATH.write_text(json.dumps(notes, indent=2))\n    return f\"noted {key}\"\n\ndef clear_tool_results(messages: list[dict], keep_last: int = 1) -> list[dict]:\n    \"\"\"Reclaim budget: replace old tool outputs with a tiny placeholder,\n    keeping only the most recent few that the agent may still be using.\"\"\"\n    tool_idxs = [i for i, m in enumerate(messages) if m[\"role\"] == \"tool\"]\n    stale = set(tool_idxs[:-keep_last]) if len(tool_idxs) > keep_last else set()\n    out = []\n    for i, m in enumerate(messages):\n        if i in stale:\n            out.append({\"role\": \"tool\", \"tool_call_id\": m.get(\"tool_call_id\", \"\"),\n                        \"content\": \"[cleared: result captured in NOTES]\"})\n        else:\n            out.append(m)\n    return out\n\n# Flow: agent calls a tool -> writes the key finding to NOTES ->\n# clear_tool_results() strips the bulky raw JSON, leaving the note as truth.\nwrite_note(\"march_outage_cause\", \"Vendor-X API timeout; fix owner = Dana Liu [doc-12]\")\nprint(read_notes())\n# {'march_outage_cause': 'Vendor-X API timeout; fix owner = Dana Liu [doc-12]'}",
+        "annotations": [
+          { "line": 10, "note": "Overwriting by key keeps notes idempotent and free of duplicate drift — a recurring memory-write hazard (Module 7)." },
+          { "line": 14, "note": "Clearing replaces stale tool output with a placeholder AFTER its value is captured in NOTES — reclaiming budget safely." },
+          { "line": 22, "note": "Keep the tool_call_id so the message structure stays valid for the API even though the bulky content is gone." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Clearing Tool Results Without Losing the Thread",
+        "body": "Tool results are often the single largest consumers of the window (Module 5): a search dump, a file read, an API response. Once the agent has *extracted the salient fact into NOTES*, the raw result is dead weight that keeps degrading attention every subsequent turn. **Tool-result clearing** replaces those stale outputs with a tiny placeholder, reclaiming budget while leaving the message structure intact. The cardinal rule: **never clear a result before its value is durably captured.** Write the note first, then clear. Keep the most recent one or two tool results verbatim, since the agent may still be reasoning over them. Done in this order, clearing is safe and dramatically extends how long an agent can run; done out of order, it amnesiacs the agent mid-task.",
+        "keyPoint": "Clear stale tool results only after their value is written to NOTES, and keep the most recent results verbatim — write first, clear second."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Ordering matters**: Clearing a tool result before extracting its value into NOTES is how you give an agent amnesia mid-task. Enforce the invariant in code — a clear step that runs only after a corresponding write — rather than trusting the model to remember the order."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Give the agent an explicit `update_notes` tool and instruct it to record decisions and findings proactively. Treating the NOTES store as a first-class output makes long-horizon runs auditable and lets you resume a crashed agent from its notes alone."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "An external NOTES store holds durable knowledge outside the window so the agent can run far longer than its window allows.",
+          "Note-taking pairs with compaction: notes are the deliberately preserved knowledge, freeing history to be discarded.",
+          "Tool-result clearing reclaims the budget that bulky raw outputs consume every turn.",
+          "Always write the note before clearing the result, and keep recent results verbatim to avoid mid-task amnesia."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "24 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["structured note-taking", "external NOTES store", "tool-result clearing", "write-before-clear invariant"],
+    "nextLesson": "les-06-04"
+  }
+}

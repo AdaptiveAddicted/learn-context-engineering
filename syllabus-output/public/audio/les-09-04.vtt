@@ -1,0 +1,164 @@
+1
+00:00:00,100 --> 00:00:09,387
+A context pipeline is a sequence of stages — retrieve, compress, assemble, generate — and the cracks always appear at the seams between them.
+
+2
+00:00:09,337 --> 00:00:21,000
+When those seams are untyped (a stage hands the next a blob of text or a loosely-shaped dict), a change in one stage silently breaks another and you debug by reading prompts at 2am.
+
+3
+00:00:21,000 --> 00:00:33,462
+The fix is the same discipline that tamed large software systems: define typed contracts at every boundary, so each stage is an independently testable component with a guaranteed input and output shape.
+
+4
+00:00:33,462 --> 00:00:36,975
+Context Contracts as Typed Interfaces.
+
+5
+00:00:36,975 --> 00:00:45,987
+A context contract is a typed interface — a Pydantic model or dataclass — describing exactly what a stage consumes and produces.
+
+6
+00:00:45,987 --> 00:01:05,575
+The retrieval stage outputs a RetrievalResult (passages with ids, scores, and source metadata); the compression stage consumes that and emits a CompressedContext (summarized passages plus a token count); the assembly stage consumes that and emits an AssembledPrompt (the final ordered context within budget).
+
+7
+00:01:05,575 --> 00:01:12,400
+Each contract is a promise: downstream code can rely on the shape, upstream code must honor it.
+
+8
+00:01:12,400 --> 00:01:15,087
+This delivers three properties.
+
+9
+00:01:15,087 --> 00:01:21,625
+Testability — you unit-test each stage with synthetic typed inputs, no full pipeline needed.
+
+10
+00:01:21,625 --> 00:01:34,962
+Substitutability — swap any stage's implementation (a new retriever, a different compressor) as long as it honors the contract, which is precisely the pluggable-interface design of the capstone (Module 11).
+
+11
+00:01:34,962 --> 00:01:44,637
+Debuggability — a contract violation surfaces immediately as a validation error at the seam, not as a mysterious bad answer three stages later.
+
+12
+00:01:44,637 --> 00:01:54,762
+Structured outputs (lesson 09-01) provide the generation-side enforcement; typed contracts provide the architecture-side enforcement.
+
+13
+00:01:54,762 --> 00:01:56,412
+Key point.
+
+14
+00:01:56,412 --> 00:02:05,037
+A typed context contract is a Pydantic interface at each stage boundary that makes stages testable, substitutable, and debuggable.
+
+15
+00:02:05,037 --> 00:02:10,650
+Here is a code example: Refactoring a Brittle Prompt Chain Into a Typed Program.
+
+16
+00:02:10,650 --> 00:02:20,762
+The contract encodes the budget cap (Module 6) as a type constraint — an over-budget context is now a validation error, not a silent overflow.
+
+17
+00:02:20,762 --> 00:02:29,937
+Protocol defines a substitutable interface: any retriever honoring this shape drops in, enabling the pluggable design of Module 11.
+
+18
+00:02:29,937 --> 00:02:39,075
+Because the seam is typed, the compressor is testable with a fabricated RetrievalResult and no live model — fast, deterministic unit tests.
+
+19
+00:02:39,075 --> 00:02:42,037
+From Brittle Chain to Testable Program.
+
+20
+00:02:42,037 --> 00:02:45,387
+The refactor follows a repeatable recipe.
+
+21
+00:02:45,387 --> 00:02:54,525
+First, name the seams: list every point where one stage hands data to the next (retrievecompress, compressassemble, assemblegenerate).
+
+22
+00:02:54,525 --> 00:03:06,062
+Second, define a contract per seam as a Pydantic model capturing the exact shape and any invariants (token budget, required source metadata for citations, score ranges).
+
+23
+00:03:06,062 --> 00:03:11,375
+Third, express each stage as a Protocol so implementations are swappable.
+
+24
+00:03:11,375 --> 00:03:18,050
+Fourth, add a test per contract that fabricates an input and asserts the output honors the contract.
+
+25
+00:03:18,050 --> 00:03:28,275
+The brittle version mashed retrieval, formatting, and instructions into one f-string prompt, so any change risked everything and nothing could be tested in isolation.
+
+26
+00:03:28,275 --> 00:03:36,975
+The typed version is a program: each stage independently verified, boundaries explicit, failures localized to the seam that broke.
+
+27
+00:03:36,975 --> 00:03:51,712
+This is the architectural foundation the capstone builds on — pluggable, typed components are exactly what 'design pluggable interfaces for ingestion, retrieval, compression, memory, and assembly' (Module 11.1) requires.
+
+28
+00:03:51,712 --> 00:03:53,362
+Key point.
+
+29
+00:03:53,362 --> 00:04:04,925
+Name the seams, define a Pydantic contract per seam with its invariants, express stages as Protocols, and add a contract test for each — brittle chain becomes a testable program.
+
+30
+00:04:04,925 --> 00:04:06,275
+Tip.
+
+31
+00:04:06,275 --> 00:04:17,762
+Pro Tip: Encode invariants in the contract, not just in code comments — a token_count: int = Field(le=6000) makes the budget a checked constraint.
+
+32
+00:04:17,762 --> 00:04:24,612
+The type system becomes a second line of defense alongside your runtime budget logic (Module 6).
+
+33
+00:04:24,612 --> 00:04:26,437
+Interview tip.
+
+34
+00:04:26,437 --> 00:04:37,350
+Interview Tip: When asked how you keep a multi-stage large language model (LLM) pipeline maintainable, talk about typed contracts at the seams: each stage is a
+
+35
+00:04:37,516 --> 00:04:42,691
+substitutable component with a Pydantic input/output and a unit test.
+
+36
+00:04:42,641 --> 00:04:48,216
+It signals you treat LLM pipelines as software systems, not prompt soup.
+
+37
+00:04:48,216 --> 00:04:51,141
+Let us recap the key takeaways.
+
+38
+00:04:51,141 --> 00:05:00,216
+1. Typed context contracts (Pydantic models) at every stage boundary make stages testable, substitutable, and debuggable.
+
+39
+00:05:00,216 --> 00:05:08,391
+2. Encode invariants like the token budget directly in the contract so violations surface as validation errors at the seam.
+
+40
+00:05:08,391 --> 00:05:16,103
+3. Express stages as Protocols so implementations swap freely — the foundation of pluggable architecture.
+
+41
+00:05:16,103 --> 00:05:25,066
+4. Refactor recipe: name the seams, define a contract per seam, express stages as Protocols, add a contract test each.
+

@@ -1,0 +1,156 @@
+1
+00:00:00,100 --> 00:00:06,475
+Here is the paradigm shift that defines modern agentic context engineering: stop pre-loading.
+
+2
+00:00:06,425 --> 00:00:16,100
+The old retrieval augmented generation (RAG) reflex is to retrieve everything possibly relevant and stuff it into the window before the model speaks.
+
+3
+00:00:16,100 --> 00:00:28,125
+The just-in-time approach hands the agent lightweight pointers — file paths, search handles, links, IDs — and lets it pull the actual content only when it decides it needs that specific thing.
+
+4
+00:00:28,125 --> 00:00:35,725
+It is the difference between memorizing an entire library before answering a question and walking to the one shelf that matters.
+
+5
+00:00:35,725 --> 00:00:37,950
+Pre-Computed versus.
+
+6
+00:00:37,950 --> 00:00:40,037
+Agentic Retrieval.
+
+7
+00:00:40,037 --> 00:00:46,975
+Pre-computed (eager) retrieval runs a single retrieval up front and assembles the results before generation.
+
+8
+00:00:46,975 --> 00:00:56,450
+It is fast (one retrieval round-trip), predictable, and perfect when the needed context is knowable from the query alone — most single-turn RAG.
+
+9
+00:00:56,450 --> 00:01:08,562
+Just-in-time (agentic) retrieval gives the model tools and lightweight identifiers, then lets it navigate: read this file, then follow a reference, then search for a term it just discovered.
+
+10
+00:01:08,562 --> 00:01:14,937
+It mirrors how a human researcher works, loading only what each step reveals to be necessary.
+
+11
+00:01:14,937 --> 00:01:28,250
+The trade-off is latency and tokens — multiple model+tool round-trips — in exchange for handling questions whose required context is not knowable up front and for keeping the window lean by never loading the irrelevant.
+
+12
+00:01:28,250 --> 00:01:35,500
+Many production systems are hybrid: pre-fetch an obvious core, then let the agent JIT-retrieve the long tail.
+
+13
+00:01:35,500 --> 00:01:37,150
+Key point.
+
+14
+00:01:37,150 --> 00:01:45,850
+Eager retrieval pre-loads in one shot for known needs; JIT retrieval lets the agent fetch on demand for needs that only emerge mid-task.
+
+15
+00:01:45,850 --> 00:01:50,125
+There is a diagram here illustrating how these components relate.
+
+16
+00:01:50,125 --> 00:01:55,387
+Here is a code example: Progressive Disclosure with Lightweight Identifiers.
+
+17
+00:01:55,387 --> 00:02:03,887
+Path-traversal guard: never let an agent-supplied path escape the knowledge-base root — tool inputs are untrusted (Module 10).
+
+18
+00:02:03,887 --> 00:02:12,512
+list_docs returns only paths (cheap identifiers); the agent decides relevance before spending tokens on content.
+
+19
+00:02:12,512 --> 00:02:19,425
+read_doc bounds its payload; even an intentional fetch cannot flood the window with a giant file.
+
+20
+00:02:19,425 --> 00:02:22,137
+When JIT Wins and When It Hurts.
+
+21
+00:02:22,137 --> 00:02:35,725
+Just-in-time retrieval excels when the corpus is large and navigable (codebases, file systems, linked wikis), when relevance is discovered through exploration, and when keeping the window lean matters more than raw latency.
+
+22
+00:02:35,725 --> 00:02:53,225
+It struggles when every extra round-trip is too slow (tight real-time SLAs), when the agent's navigation is unreliable (it may fail to find what eager retrieval would have guaranteed), and when costs of many small large language model (LLM) calls exceed one big retrieval.
+
+23
+00:02:53,225 --> 00:03:03,962
+The mature pattern is layered: pre-fetch the obviously-needed core context eagerly so the agent starts grounded, then expose JIT tools for the long tail it must discover.
+
+24
+00:03:03,962 --> 00:03:17,712
+You also lean on the metadata of identifiers — a filename, folder, or title often tells the agent enough to skip a doc entirely, which is itself a form of progressive disclosure that costs zero content tokens.
+
+25
+00:03:17,712 --> 00:03:19,362
+Key point.
+
+26
+00:03:19,362 --> 00:03:27,137
+JIT wins on large navigable corpora and lean windows; combine an eager core with JIT tools for the discovered long tail.
+
+27
+00:03:27,137 --> 00:03:28,962
+Interview tip.
+
+28
+00:03:28,962 --> 00:03:33,525
+Interview Tip: Frame JIT retrieval as 'context on demand.
+
+29
+00:03:33,525 --> 00:03:48,687
+Explain that lightweight identifiers (paths, IDs, links) let the agent reason about what to load before paying the token cost of loading it — turning retrieval from an up-front bulk operation into an interactive, attention-efficient process.
+
+30
+00:03:48,687 --> 00:03:50,037
+Tip.
+
+31
+00:03:50,037 --> 00:03:54,212
+Pro Tip: Design identifiers to be self-describing.
+
+32
+00:03:54,212 --> 00:04:04,025
+A path like policies/security/session-timeout.md lets the agent judge relevance from the name alone, often avoiding the read entirely.
+
+33
+00:04:04,025 --> 00:04:07,187
+Good naming is free progressive disclosure.
+
+34
+00:04:07,187 --> 00:04:10,112
+Let us recap the key takeaways.
+
+35
+00:04:10,112 --> 00:04:17,450
+1. Just-in-time retrieval gives agents lightweight identifiers and lets them fetch content only when needed.
+
+36
+00:04:17,450 --> 00:04:24,800
+2. Eager retrieval is fast and predictable for known needs; JIT handles needs that only emerge during the task.
+
+37
+00:04:24,800 --> 00:04:32,512
+3. Bound every fetch and guard tool inputs (for example, path traversal) since identifiers and content
+
+38
+00:04:32,668 --> 00:04:34,568
+are untrusted.
+
+39
+00:04:34,518 --> 00:04:41,530
+4. The mature pattern is layered: an eager grounded core plus JIT tools for the discovered long tail.
+

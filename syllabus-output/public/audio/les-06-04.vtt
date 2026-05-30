@@ -1,0 +1,148 @@
+1
+00:00:00,100 --> 00:00:05,975
+Every technique in this module — compaction, compression, note-taking — is a tactic.
+
+2
+00:00:05,925 --> 00:00:09,650
+Token budgeting is the strategy that governs them all.
+
+3
+00:00:09,650 --> 00:00:14,087
+A serious context system does not ask 'how much can I fit?
+
+4
+00:00:14,087 --> 00:00:27,075
+It declares 'this request gets a 16,000-token budget' and then allocates that budget deliberately across system prompt, tools, retrieval, and history, degrading gracefully when demand exceeds supply.
+
+5
+00:00:27,075 --> 00:00:33,462
+Budgeting turns context assembly from hopeful concatenation into engineered resource management.
+
+6
+00:00:33,462 --> 00:00:35,987
+Allocating a Fixed Budget.
+
+7
+00:00:35,987 --> 00:00:41,125
+Treat the context window like a finite memory allocator with named regions.
+
+8
+00:00:41,125 --> 00:01:03,850
+A typical allocation for an agentic retrieval augmented generation (RAG) request might reserve a fixed slice for the system prompt (non-negotiable behavior), a slice for tool schemas (only the tools this task needs), a slice for retrieved context (the RAG payload), a slice for history/memory, and a mandatory headroom for the model's response.
+
+9
+00:01:03,850 --> 00:01:16,600
+The point is that these slices compete, and you decide the priority order in advance: the system prompt and the user's actual question are inviolable; retrieval and history are elastic and yield first under pressure.
+
+10
+00:01:16,600 --> 00:01:25,912
+This converts the vague goal 'don't overflow the window' into an explicit policy you can test, tune against cost (Module 8), and reason about.
+
+11
+00:01:25,912 --> 00:01:27,562
+Key point.
+
+12
+00:01:27,562 --> 00:01:37,375
+Allocate the window into named, prioritized regions (system, tools, retrieval, history, response headroom) that compete under a fixed total.
+
+13
+00:01:37,375 --> 00:01:55,975
+There is a diagram here illustrating pie showtitle title Token budget allocation (16k example) "System prompt" : 1500 "Tool schemas" : 1500 "Retrieved context" : 6000 "History / memory" : 3000 "Response headroom" : 4000.
+
+14
+00:01:55,975 --> 00:02:00,225
+Here is a code example: A Budget-Aware Context Assembler.
+
+15
+00:02:00,225 --> 00:02:08,925
+Retrieval is filled in rank order and truncated at its cap — graceful degradation drops the least relevant tail, not random content.
+
+16
+00:02:08,925 --> 00:02:16,437
+History yields after retrieval and is filled most-recent-first, honoring the recency that matters most for continuity.
+
+17
+00:02:16,437 --> 00:02:24,812
+Final ordering exploits primacy/recency from Module 1 — the question and strongest evidence sit at the edges of the window.
+
+18
+00:02:24,812 --> 00:02:27,600
+Graceful Degradation Under Pressure.
+
+19
+00:02:27,600 --> 00:02:36,300
+The mark of a production assembler is what it does when demand exceeds the budget — and the answer must never be 'crash' or 'silently truncate the middle.
+
+20
+00:02:36,300 --> 00:02:57,450
+Graceful degradation means a defined priority order: protect the system prompt and the user's question absolutely; drop the lowest-ranked retrieved chunks first (they were already the weakest evidence); then trim the oldest history (least relevant to the current turn); and trigger compaction (06-01) if history is still too large.
+
+21
+00:02:57,450 --> 00:03:02,787
+Each elastic region degrades in a way that sheds the least valuable tokens first.
+
+22
+00:03:02,787 --> 00:03:11,225
+Crucially, the assembler should report what it dropped (a trace event, Module 8) so degradation is observable, not invisible.
+
+23
+00:03:11,225 --> 00:03:21,025
+This budget-aware, degradation-aware assembler is the literal core of the capstone framework in Module 11 — every other technique plugs into it as a hook.
+
+24
+00:03:21,025 --> 00:03:22,675
+Key point.
+
+25
+00:03:22,675 --> 00:03:32,337
+Under pressure, shed the least valuable tokens first (weak chunks, then old history) while protecting system prompt and question — and log what was dropped.
+
+26
+00:03:32,337 --> 00:03:34,162
+Interview tip.
+
+27
+00:03:34,162 --> 00:03:50,550
+Interview Tip: When asked how you keep a long-running agent from overflowing, describe a budget allocator with prioritized regions and graceful degradation, then name the tactics that feed it: compaction, contextual compression, note-taking, and tool-result clearing.
+
+28
+00:03:50,550 --> 00:03:55,137
+That shows you see budgeting as the strategy and the rest as tactics.
+
+29
+00:03:55,137 --> 00:03:56,487
+Tip.
+
+30
+00:03:56,487 --> 00:04:00,450
+Pro Tip: Make the budget configurable per request.
+
+31
+00:04:00,450 --> 00:04:14,337
+A cheap model with an 8k window and an expensive model with 200k need different allocations; parameterizing the budget lets the same assembler serve both and lets you trade cost for context at runtime (Module 8).
+
+32
+00:04:14,337 --> 00:04:17,262
+Let us recap the key takeaways.
+
+33
+00:04:17,262 --> 00:04:24,400
+1. Token budgeting is the strategy; compaction, compression, and note-taking are tactics that serve it.
+
+34
+00:04:24,400 --> 00:04:32,400
+2. Allocate the window into named, prioritized regions that compete under a fixed total with reserved response headroom.
+
+35
+00:04:32,400 --> 00:04:34,312
+3. Fill
+
+36
+00:04:34,468 --> 00:04:40,893
+retrieval in rank order and history most-recent-first, then order for primacy/recency.
+
+37
+00:04:40,843 --> 00:04:49,580
+4. Degrade gracefully under pressure — shed weak chunks then old history, protect system prompt and question, and log every drop.
+

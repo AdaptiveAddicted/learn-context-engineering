@@ -1,0 +1,164 @@
+1
+00:00:00,100 --> 00:00:04,350
+Chunking is the most underrated decision in the entire pipeline.
+
+2
+00:00:04,300 --> 00:00:20,087
+It happens once, at ingestion, and silently caps the quality of everything downstream — because a retriever can only return chunks you created, and a chunk that splits a sentence from its subject, or a clause from its number, is poison no re-ranker can cure.
+
+3
+00:00:20,087 --> 00:00:28,387
+Get chunking right and mediocre retrieval still works; get it wrong and the best embedding model in the world returns confident nonsense.
+
+4
+00:00:28,387 --> 00:00:30,700
+Four Families of Chunking.
+
+5
+00:00:30,700 --> 00:00:35,662
+Fixed-size chunking slices text every N tokens with some overlap.
+
+6
+00:00:35,662 --> 00:00:41,237
+It is fast, trivial, and indifferent to meaning — it will happily cut mid-sentence.
+
+7
+00:00:41,237 --> 00:00:54,687
+Recursive character chunking tries a hierarchy of separators (paragraph, then line, then sentence, then word) so it breaks at the most natural boundary that still fits the size limit; it is the sensible default.
+
+8
+00:00:54,687 --> 00:01:07,362
+Semantic chunking embeds sentences and starts a new chunk when the embedding distance between consecutive sentences spikes, keeping topically coherent runs together at the cost of an embedding pass over the whole corpus.
+
+9
+00:01:07,362 --> 00:01:19,100
+Structure-aware chunking respects the document's own skeleton — Markdown headings, H T M L sections, PDF layout, code functions — so a chunk maps to a meaningful unit.
+
+10
+00:01:19,100 --> 00:01:27,175
+The best production systems often combine structure-aware splitting first, then recursive splitting within oversized sections.
+
+11
+00:01:27,175 --> 00:01:28,825
+Key point.
+
+12
+00:01:28,825 --> 00:01:37,462
+Recursive is the safe default; structure-aware is best when documents have clear structure; semantic helps prose with drifting topics.
+
+13
+00:01:37,462 --> 00:01:41,737
+There is a diagram here illustrating how these components relate.
+
+14
+00:01:41,737 --> 00:01:46,825
+Here is a code example: Recursive and Structure-Aware Chunking in LangChain.
+
+15
+00:01:46,825 --> 00:01:54,025
+Heading metadata travels with the chunk, so retrieval can filter by section and the model sees where the text came from.
+
+16
+00:01:54,025 --> 00:02:01,900
+chunk_overlap of ~10-15% keeps a sentence that straddles a boundary recoverable in at least one chunk.
+
+17
+00:02:01,900 --> 00:02:09,262
+The separator list is tried in order: paragraphs first, characters last — the essence of recursive splitting.
+
+18
+00:02:09,262 --> 00:02:12,050
+Choosing Chunk Size and Overlap.
+
+19
+00:02:12,050 --> 00:02:15,837
+Chunk size trades recall against precision-per-token.
+
+20
+00:02:15,837 --> 00:02:28,700
+Small chunks (128-256 tokens) are precise — a hit is almost entirely on-topic — but fragment ideas and force you to retrieve more of them, raising assembly cost.
+
+21
+00:02:28,700 --> 00:02:40,787
+Large chunks (1,000+ tokens) capture whole arguments but dilute the embedding (one vector now averages several topics) and waste budget on irrelevant sentences.
+
+22
+00:02:40,787 --> 00:02:52,037
+Three rules of thumb: (1) match the chunk to the answer unit — if answers are single facts, go small; if they are multi-sentence explanations, go medium (~512).
+
+23
+00:02:52,037 --> 00:03:02,412
+2) Respect your embedding model's effective context; most retrieval embedders are tuned for a few hundred tokens, so a 2,000-token chunk is poorly represented.
+
+24
+00:03:02,412 --> 00:03:09,512
+3) Set overlap to 10-15% of chunk size to avoid orphaning boundary-straddling facts.
+
+25
+00:03:09,512 --> 00:03:16,612
+Then measure with the eval techniques from Module 8 — chunking is the single highest-leverage parameter to sweep.
+
+26
+00:03:16,612 --> 00:03:18,262
+Key point.
+
+27
+00:03:18,262 --> 00:03:27,050
+Match chunk size to the answer unit, respect the embedder's effective length, use 10-15% overlap, and tune empirically.
+
+28
+00:03:27,050 --> 00:03:29,012
+Important warning.
+
+29
+00:03:29,012 --> 00:03:34,375
+Common Mistake: Choosing one global chunk size for a heterogeneous corpus.
+
+30
+00:03:34,375 --> 00:03:39,625
+A 512-token chunk is fine for prose but shreds tables and code.
+
+31
+00:03:39,625 --> 00:03:48,237
+Route by document type: structure-aware for code and Markdown, table-aware extraction for spreadsheets, recursive for free text.
+
+32
+00:03:48,237 --> 00:03:49,587
+Tip.
+
+33
+00:03:49,587 --> 00:03:57,837
+Pro Tip: Always attach rich metadata at chunk time — source id, section path, document date, access tags.
+
+34
+00:03:57,837 --> 00:04:07,200
+You cannot add it later without re-indexing, and you will need it for filtering (Module 2.4), governance (Module 10), and citations.
+
+35
+00:04:07,200 --> 00:04:10,125
+Let us recap the key takeaways.
+
+36
+00:04:10,125 --> 00:04:17,937
+1. Chunking happens once and caps downstream quality; a bad split cannot be fixed by retrieval or re-ranking.
+
+37
+00:04:17,937 --> 00:04:25,700
+2. Recursive splitting is the default, structure-aware is best for structured docs, semantic helps drifting prose.
+
+38
+00:04:25,700 --> 00:04:28,862
+3. Size trades recall versus.
+
+39
+00:04:28,862 --> 00:04:34,437
+precision-per-token: match chunks to the answer unit and the embedder's effective length.
+
+40
+00:04:34,437 --> 00:04:41,200
+4. Attach metadata at chunk time and tune chunk size/overlap empirically against an eval
+
+41
+00:04:41,356 --> 00:04:42,868
+set.
+

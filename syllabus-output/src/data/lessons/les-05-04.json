@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-05-04",
+  "title": "Multi-Agent Context Sharing and Sub-Agent Architectures",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "When one agent's task balloons — research this, analyze that, cross-check five sources — its context window becomes a landfill of half-relevant tool output and the model loses the plot. The fix is organizational, not algorithmic: split the work across sub-agents, each with its *own clean context*, and have them return only distilled summaries to a coordinator. It is the management principle of delegation applied to context windows: isolate the mess, surface the conclusion."
+      },
+      {
+        "type": "concept",
+        "heading": "Context Isolation via Sub-Agents",
+        "body": "In a **sub-agent (orchestrator-worker) architecture**, a lead agent decomposes a task and spawns specialized sub-agents, each running in a *separate* context window. A research sub-agent might burn 50,000 tokens reading and reasoning over a dozen documents — but it returns only a 500-token findings summary to the orchestrator. The orchestrator's window therefore stays lean: it accumulates *conclusions*, not the raw exploration that produced them. This is context isolation, and it directly counters context rot (Module 1): the expensive, noisy work happens in throwaway windows, while the durable window holds only high-signal distillate. The cost is coordination complexity and the risk of lossy summaries, but for research-heavy and multi-step tasks the scaling benefit is decisive.",
+        "keyPoint": "Sub-agents run in isolated windows and return distilled summaries, so the orchestrator accumulates conclusions instead of raw exploration.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TD\n    O[Orchestrator\\nlean context: goals + summaries] --> A[Research sub-agent\\nown window ~50k tokens]\n    O --> B[Analysis sub-agent\\nown window]\n    O --> C[Verification sub-agent\\nown window]\n    A -->|~500-token findings| O\n    B -->|distilled result| O\n    C -->|pass/fail + evidence| O\n    O --> ANS[Synthesized answer]\n    style O fill:#0d5c3f,color:#fff\n    style A fill:#1e3a5f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Orchestrator + Sub-Agents in Semantic Kernel",
+        "language": "python",
+        "code": "import asyncio\nfrom semantic_kernel import Kernel\nfrom semantic_kernel.connectors.ai.open_ai import AzureChatCompletion\nfrom semantic_kernel.agents import ChatCompletionAgent\n\ndef make_kernel() -> Kernel:\n    k = Kernel()\n    k.add_service(AzureChatCompletion(service_id=\"chat\",\n                  deployment_name=\"gpt-4o\"))\n    return k\n\n# Each sub-agent gets its OWN kernel/instructions = its own isolated context.\nresearcher = ChatCompletionAgent(\n    kernel=make_kernel(), name=\"Researcher\",\n    instructions=(\"Investigate the question thoroughly using your tools. \"\n                  \"Return ONLY a <=200 word findings summary with source ids. \"\n                  \"Do not include raw documents.\"),\n)\nverifier = ChatCompletionAgent(\n    kernel=make_kernel(), name=\"Verifier\",\n    instructions=(\"Given findings, check each claim is supported. \"\n                  \"Return PASS/FAIL per claim with a one-line reason.\"),\n)\n\nasync def orchestrate(question: str) -> str:\n    # Sub-agent does the heavy, noisy work in its own window...\n    findings = await researcher.get_response(messages=question)\n    # ...and hands back only the distilled summary (the handoff payload).\n    checked = await verifier.get_response(messages=str(findings.content))\n    # Orchestrator's context holds summary + verification, not raw exploration.\n    return f\"Findings:\\n{findings.content}\\n\\nVerification:\\n{checked.content}\"\n\nprint(asyncio.run(orchestrate(\"What caused the March outage and who owns the fix?\")))",
+        "annotations": [
+          { "line": 15, "note": "The sub-agent's instruction to return ONLY a short summary is the context-isolation contract — raw docs never reach the orchestrator." },
+          { "line": 26, "note": "The handoff payload is the distilled summary string; this is the only context that crosses the boundary between agents." },
+          { "line": 29, "note": "The orchestrator's window accumulates conclusions and verifications, staying lean across many sub-agent calls." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Context Handoff and Shared State",
+        "body": "Multi-agent systems need a deliberate **handoff protocol**: what exactly crosses the boundary between agents? The safest default is a *narrow, typed* payload — a structured summary, a list of claims with citations, a status — never the full raw context. For state that several agents must read and write (a shared task list, accumulated facts, a scratchpad), use an **external shared store** rather than passing ever-growing message history; agents read the slice they need and write back deltas, keeping each window bounded. This connects forward to Module 6 (note-taking as external memory) and Module 7 (shared long-term memory). Two failure modes to guard against: *lossy handoff*, where a summary drops a fact a downstream agent needed (mitigate with structured, criteria-driven summaries), and *context bleed*, where you defeat the purpose by passing raw context anyway.",
+        "keyPoint": "Hand off narrow typed payloads and keep cross-agent state in an external shared store, not in ever-growing message history."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Building multi-agent systems for tasks a single agent handles fine. Sub-agents add coordination overhead, latency, and lossy-summary risk. Reach for them when a task is genuinely parallelizable or when context isolation is the *point* — not by default."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Make sub-agent summaries *structured* (typed fields: findings, sources, confidence, open questions) rather than free prose. Structured handoffs are less lossy, easier for the orchestrator to route on, and directly testable — tying into the typed context contracts of Module 9."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Sub-agent architectures isolate noisy, token-heavy work in separate windows and return distilled summaries.",
+          "Context isolation keeps the orchestrator's window lean — conclusions accumulate, raw exploration does not.",
+          "Use a narrow, typed handoff payload and an external shared store for multi-agent state.",
+          "Guard against lossy handoff and context bleed; use multi-agent only when isolation or parallelism is genuinely needed."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "31 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["sub-agent architecture", "context isolation", "context handoff", "shared state store", "orchestrator-worker pattern"],
+    "nextLesson": "les-06-01"
+  }
+}

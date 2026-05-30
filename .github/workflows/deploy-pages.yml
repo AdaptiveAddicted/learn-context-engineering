@@ -1,0 +1,67 @@
+name: Deploy tutorial to GitHub Pages
+
+# Builds the Vite + React tutorial in syllabus-output/ and publishes it to
+# GitHub Pages. The base path is derived automatically from the repository
+# name so it works for a project site at https://<owner>.github.io/<repo>/.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'syllabus-output/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+# Permissions required by the official Pages deploy action.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent Pages deployment; cancel in-progress runs.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: syllabus-output
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: syllabus-output/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (base = /<repo>/, SPA fallback + .nojekyll)
+        env:
+          # GitHub Pages project sites are served from a sub-path; the build
+          # needs an absolute base that matches it so deep-link refreshes work.
+          DEPLOY_BASE: /${{ github.event.repository.name }}/
+        run: npm run build:deploy
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: syllabus-output/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

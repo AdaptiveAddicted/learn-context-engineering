@@ -1,0 +1,60 @@
+{
+  "lessonId": "les-07-04",
+  "title": "M365 / Copilot Memory Patterns and Grounding",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Microsoft 365 Copilot is the largest context-engineering system most people interact with daily, and it is a masterclass in grounding. It does not 'know' your company — it *grounds* every answer in your emails, documents, chats, and org structure at query time, scoped ruthlessly by your permissions. Studying how Copilot assembles context from the Microsoft Graph is the closest thing to a reference design for enterprise grounding, and the patterns translate directly into the framework you will build."
+      },
+      {
+        "type": "concept",
+        "heading": "Grounding on User, Org, and Graph Context",
+        "body": "Copilot's core loop is **retrieval-augmented grounding** over the **Microsoft Graph** — the unified API across Outlook, SharePoint, OneDrive, Teams, and the org directory. When you ask a question, Copilot reformulates it, retrieves relevant content *you have access to* from the Graph (using a semantic + keyword index conceptually like Module 3's hybrid search), and assembles that into the model's context alongside the conversation. Three layers of context combine: **user context** (your recent files, emails, meetings, and stated preferences), **organizational context** (shared documents, the people graph, who-works-on-what), and **conversational context** (the current chat). The model then answers grounded in real, current, permissioned data rather than its parametric memory — which is why Copilot can cite your actual documents and why it refuses to surface content you cannot see.",
+        "keyPoint": "Copilot grounds answers by retrieving permissioned user, organizational, and conversational context from the Microsoft Graph at query time.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TB\n    U[User prompt] --> RF[Reformulate query]\n    RF --> GR[Retrieve from Microsoft Graph\\nsemantic + keyword index]\n    subgraph Sources[Permissioned context]\n      US[User: files, mail, meetings]\n      OR[Org: shared docs, people graph]\n      CO[Conversation: current chat]\n    end\n    GR --> Sources\n    Sources -->|ACL-trimmed results| ASM[Assemble grounded context]\n    ASM --> LLM[(LLM)]\n    LLM --> ANS[Cited, grounded answer]\n    style ASM fill:#0d5c3f,color:#fff\n    style GR fill:#1e3a5f,color:#fff"
+        }
+      },
+      {
+        "type": "concept",
+        "heading": "Permission-Scoped Retrieval Is the Defining Constraint",
+        "body": "The non-negotiable rule in Copilot's design is **honor the access model**: retrieval is trimmed to exactly what the requesting user is permitted to see, enforced by the same Azure AD/Entra permissions as the underlying apps. A document you cannot open cannot enter your Copilot context, full stop. This 'security trimming' (the Azure AI Search feature from Module 3, applied at enterprise scale) is what makes grounding *safe* — without it, a grounded assistant becomes a data-exfiltration engine that happily summarizes files the user was never allowed to read. The lesson for your own framework is stark: **access control is part of retrieval, not a layer above it.** You must filter candidates by the caller's permissions *before* they reach the context window, because anything in the window can be surfaced to the user (and is an injection surface, Module 10).",
+        "keyPoint": "Copilot trims retrieval to the user's permissions before assembly — access control is part of retrieval, not a layer on top."
+      },
+      {
+        "type": "concept",
+        "heading": "Translating Copilot Patterns Into Your Framework",
+        "body": "Several Copilot patterns generalize directly to the framework you build in Module 11. **Query-time grounding over a permissioned index**: never rely on the model's training; retrieve current, authorized data per request. **Layered context assembly**: combine user-specific, shared, and conversational sources with explicit priorities (Module 6's budgeting). **Citations as a first-class output**: ground every claim in a retrievable source so answers are verifiable and trustworthy. **Memory with consent and scope**: durable user context exists, but it is scoped, permissioned, and governed (Module 7.3, Module 10). **Semantic + keyword hybrid retrieval** as the substrate (Module 3). You do not need Microsoft's scale to apply these; they are the design principles of any trustworthy enterprise grounding system, and Copilot is simply the most visible existence proof that they work.",
+        "keyPoint": "Generalize Copilot's playbook: permissioned query-time grounding, layered assembly, mandatory citations, and scoped, governed memory."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: Asked how Copilot 'remembers your company', avoid saying it is fine-tuned on company data — it is not. Explain query-time grounding over the permission-trimmed Microsoft Graph, with citations. Emphasizing that access control happens *inside* retrieval shows you understand the security core of enterprise RAG."
+      },
+      {
+        "type": "callout",
+        "style": "note",
+        "body": "📎 **Note**: Copilot also illustrates the cost of grounding done right — reformulation, permissioned retrieval, ranking, and citation all add latency and compute per query. The reliability and safety are worth it, which is the same trade-off you will weigh when hardening your own framework in Module 11."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "M365 Copilot grounds answers via query-time retrieval over the permissioned Microsoft Graph, not parametric memory.",
+          "It layers user, organizational, and conversational context and cites real sources for verifiability.",
+          "Security trimming makes grounding safe — access control is part of retrieval, executed before assembly.",
+          "Generalize the patterns: permissioned grounding, layered assembly, mandatory citations, and scoped governed memory."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "20 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["Copilot grounding", "Microsoft Graph", "security trimming", "permission-scoped retrieval", "query-time grounding", "citations"],
+    "nextLesson": "les-08-01"
+  }
+}

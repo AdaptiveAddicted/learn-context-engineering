@@ -1,0 +1,76 @@
+{
+  "moduleId": "mod-02",
+  "quizTitle": "Check: Chunking, Indexing & Embeddings",
+  "questions": [
+    {
+      "id": "q-02-01",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "You index a heterogeneous corpus (prose, Markdown docs, tables, source code) with one global 512-token fixed-size splitter, and retrieval is poor on tables and code while acceptable on prose. What is the best fix?",
+      "options": [
+        { "id": "a", "text": "Route by document type: structure-aware splitting for code/Markdown (respect headings and code blocks), table-aware extraction for spreadsheets, and recursive splitting for prose.", "correct": true },
+        { "id": "b", "text": "Raise the global chunk size to 2,000 tokens for everything so each chunk has more context.", "correct": false },
+        { "id": "c", "text": "Switch to a larger embedding model; the splitter does not affect retrieval quality.", "correct": false },
+        { "id": "d", "text": "Increase overlap to 50% on the fixed-size splitter for all documents.", "correct": false }
+      ],
+      "explanation": "Correct: the chunk should match the answer unit, and structure carries meaning — splitting a function or a table row mid-structure destroys retrievability, so route by type. (b) makes embeddings mushier (a 2,000-token chunk averages many topics into one vector) and worsens precision. (c) is wrong because no embedding model recovers signal that bad chunking already destroyed. (d) just multiplies storage and duplicates the same structural breakage; 10-15% overlap is the norm, not 50%.",
+      "relatedLesson": "les-02-01"
+    },
+    {
+      "id": "q-02-02",
+      "type": "code-completion",
+      "difficulty": "medium",
+      "question": "Complete this Matryoshka embedding helper that requests a truncated dimension and L2-normalizes the result so cosine similarity equals a dot product:",
+      "codeTemplate": "resp = client.embeddings.create(\n    model=\"text-embedding-3-large\",\n    input=text,\n    ___1___=dim,            # truncate the Matryoshka embedding\n)\nv = np.array(resp.data[0].embedding, dtype=np.float32)\nreturn v / np.___2___(v)    # L2-normalize",
+      "blanks": [
+        { "id": "___1___", "answer": "dimensions", "hint": "The text-embedding-3 parameter that returns a shorter, still-usable vector." },
+        { "id": "___2___", "answer": "linalg.norm", "hint": "Divide by the L2 norm so dot product == cosine similarity." }
+      ],
+      "explanation": "text-embedding-3 models are Matryoshka-trained, so the `dimensions` parameter returns a front-truncated vector that retains most of the signal — a recall-for-storage dial. L2-normalizing with `np.linalg.norm` lets you use a fast dot product as cosine. Note: changing the model (not just the dimension) forces a full re-index, because vectors from different models are not comparable.",
+      "relatedLesson": "les-02-03"
+    },
+    {
+      "id": "q-02-03",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Why does an adaptive-retrieval design store both a short (e.g., 256-dim) and a full (e.g., 3072-dim) embedding for each chunk?",
+      "options": [
+        { "id": "a", "text": "Do a cheap low-dimensional ANN first pass over the whole corpus, then rescore only the finalists with the full vector — near full-quality recall at a fraction of the index size and latency.", "correct": true },
+        { "id": "b", "text": "The short and full vectors come from different models, which increases diversity.", "correct": false },
+        { "id": "c", "text": "The short vector is a storage backup and is never actually queried.", "correct": false },
+        { "id": "d", "text": "Storing two vectors removes the need to L2-normalize them.", "correct": false }
+      ],
+      "explanation": "Correct: Matryoshka truncation lets you screen broadly with the cheap vector and rescore the top candidates with the full vector — the standard cost/quality trade. (b) is wrong and dangerous: both vectors must come from the same model or they are not comparable. (c) is wrong — the short vector is the first-pass query target. (d) is unrelated; normalization is still required for cosine.",
+      "relatedLesson": "les-02-03"
+    },
+    {
+      "id": "q-02-04",
+      "type": "multiple-choice",
+      "difficulty": "hard",
+      "question": "After adding a restrictive `tenant_id` filter, recall drops sharply even though documents matching the query clearly exist for that tenant. What is the most likely cause?",
+      "options": [
+        { "id": "a", "text": "Filtered ANN search can degrade recall: the HNSW graph / IVF clusters were built over all vectors, so the few that pass a selective filter may be sparse in the search neighborhood — you must measure recall with the filter applied and tune (e.g., higher ef_search or more probes).", "correct": true },
+        { "id": "b", "text": "Cosine distance becomes invalid whenever a metadata filter is present.", "correct": false },
+        { "id": "c", "text": "pgvector cannot combine a WHERE filter with a vector search at all.", "correct": false },
+        { "id": "d", "text": "Adding a filter silently swaps the embedding model, invalidating the index.", "correct": false }
+      ],
+      "explanation": "Correct: approximate indexes are built over the full vector set, so a highly selective post/inline filter can leave the true matches unreachable in the explored neighborhood — the lesson's rule is to benchmark recall with filters on and raise ef_search (HNSW) or probes (IVFFlat). (b) is false; the distance metric is unaffected. (c) is false; pgvector supports filtered vector search. (d) is nonsense — filters don't change the model.",
+      "relatedLesson": "les-02-04"
+    },
+    {
+      "id": "q-02-05",
+      "type": "coding-challenge",
+      "difficulty": "hard",
+      "question": "Implement parent-document retrieval (decouple the search unit from the context unit). Given ranked child-chunk hits, map each child to its parent, dedupe while preserving the best (earliest) rank order, and return the parent texts that should be injected into context.",
+      "starterCode": "def parent_document_retrieve(child_hits, child_to_parent, parent_store):\n    \"\"\"child_hits: list[str] of child chunk ids, best-first.\n    child_to_parent: dict child_id -> parent_id.\n    parent_store: dict parent_id -> parent text.\n    Return list[str] of parent texts, deduped, preserving first(best) order.\"\"\"\n    pass",
+      "solutionCode": "def parent_document_retrieve(child_hits, child_to_parent, parent_store):\n    seen = set()\n    parents = []\n    for child_id in child_hits:\n        pid = child_to_parent[child_id]\n        if pid in seen:\n            continue\n        seen.add(pid)\n        parents.append(parent_store[pid])\n    return parents",
+      "hints": [
+        "Search small for precision, but return the larger parent for context — iterate the child hits in their existing best-first order.",
+        "Use a set to track parent ids you have already added so two child hits from the same parent don't duplicate it.",
+        "Append the parent text on first sighting only; that preserves the rank order coming from the child retriever."
+      ],
+      "explanation": "This is the parent-document / auto-merging pattern: precise small chunks drive retrieval, but the model receives the coherent parent. Deduping by parent id while preserving first-seen order keeps the strongest hit's ranking and avoids injecting the same parent twice (which would waste the token budget).",
+      "relatedLesson": "les-02-02"
+    }
+  ]
+}

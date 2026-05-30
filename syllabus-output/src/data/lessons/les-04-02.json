@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-04-02",
+  "title": "Building a Knowledge Graph: Entity & Relationship Extraction",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "A knowledge graph is not handed to you — you *manufacture* it from unstructured text, one extraction at a time. The pipeline is conceptually simple and operationally subtle: read each chunk, pull out the entities and the relationships between them, normalize so 'Acme Corp' and 'ACME' become one node, then cluster the result into communities and summarize each. This lesson builds that pipeline and confronts the messy realities — entity resolution, schema drift, and extraction cost — that decide whether your graph is a knowledge base or a hairball."
+      },
+      {
+        "type": "concept",
+        "heading": "The Extraction Pipeline",
+        "body": "Graph construction has four stages. **(1) Entity extraction**: prompt an LLM to identify typed entities in each chunk (PERSON, ORG, SYSTEM, POLICY) with a short description. **(2) Relationship extraction**: identify directed, labeled relationships between those entities ('Acme depends-on Vendor-X'), each with a strength and a source reference. **(3) Entity resolution (the hard part)**: merge duplicates that refer to the same real-world thing despite different surface forms, so the graph has one canonical node per entity. **(4) Community detection + summarization**: run a clustering algorithm to find densely connected groups, then generate a natural-language summary per community for global queries. The output is a property graph plus a hierarchy of community summaries — exactly what GraphRAG queries (lesson 04-03) consume.",
+        "keyPoint": "Build a graph in four stages: extract entities, extract relationships, resolve duplicates, then detect and summarize communities.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    C[Chunks] --> EE[LLM entity extraction\\ntyped + described]\n    EE --> RE[LLM relationship extraction\\ndirected + labeled]\n    RE --> ER[Entity resolution\\nmerge duplicates → canonical nodes]\n    ER --> G[(Property graph)]\n    G --> CD[Leiden community detection]\n    CD --> CS[Per-community summaries]\n    CS --> Q[Ready for global/local queries]\n    style ER fill:#5c3a1e,color:#fff\n    style CD fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Structured Entity & Relationship Extraction",
+        "language": "python",
+        "code": "from pydantic import BaseModel, Field\nfrom langchain_openai import AzureChatOpenAI\n\nclass Entity(BaseModel):\n    name: str\n    type: str = Field(description=\"PERSON | ORG | SYSTEM | POLICY | EVENT\")\n    description: str\n\nclass Relationship(BaseModel):\n    source: str\n    target: str\n    label: str = Field(description=\"e.g. depends-on, caused, reports-to\")\n    strength: int = Field(ge=1, le=10)\n\nclass GraphExtract(BaseModel):\n    entities: list[Entity]\n    relationships: list[Relationship]\n\n# Structured outputs (Module 9) make extraction reliable and parseable.\nllm = AzureChatOpenAI(azure_deployment=\"gpt-4o\", temperature=0)\nextractor = llm.with_structured_output(GraphExtract)\n\nchunk = (\"The March outage was caused by Vendor-X, whose API Acme Corp \"\n         \"depends on. ACME's CTO, Dana Liu, ordered a failover review.\")\n\nresult = extractor.invoke(\n    \"Extract typed entities and directed relationships from the text. \"\n    \"Use canonical names.\\n\\nTEXT:\\n\" + chunk\n)\nfor r in result.relationships:\n    print(f\"({r.source}) -[{r.label}, {r.strength}]-> ({r.target})\")\n# (Vendor-X) -[caused, 9]-> (March outage)\n# (Acme Corp) -[depends-on, 8]-> (Vendor-X)\n# (Dana Liu) -[reports-to/leads, 7]-> (Acme Corp)",
+        "annotations": [
+          { "line": 12, "note": "A relationship strength lets later ranking and pruning weight strong, well-evidenced edges over incidental mentions." },
+          { "line": 20, "note": "with_structured_output forces schema-valid JSON, eliminating brittle regex parsing of free-text extractions." },
+          { "line": 26, "note": "Asking for 'canonical names' nudges the model toward consistent surface forms, easing the entity-resolution step that follows." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Leiden Communities and Hierarchical Summaries",
+        "body": "Once entities and relationships form a graph, **community detection** finds clusters of densely interconnected nodes — natural 'topics' that emerge from the relationship structure rather than from text similarity. The **Leiden algorithm** is the modern standard (an improvement over Louvain that guarantees well-connected communities) and is what Microsoft GraphRAG uses. Crucially, Leiden produces a *hierarchy*: fine-grained communities nest inside broader ones, giving you summaries at multiple zoom levels. You then ask an LLM to summarize each community from its member entities and relationships, producing 'community reports.' For a **global** query ('top themes?'), GraphRAG map-reduces over these community summaries instead of raw chunks — that is the architectural trick that lets it answer whole-corpus questions the top-k retriever cannot.",
+        "keyPoint": "Leiden detects hierarchical communities from graph structure; their LLM summaries are what GraphRAG map-reduces to answer global queries."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **The entity-resolution trap**: 'Acme Corp', 'ACME', and 'Acme Corporation' becoming three nodes silently fractures your graph and breaks multi-hop traversal. Invest in resolution — embedding-similarity clustering of entity names plus LLM adjudication — or your graph quality collapses no matter how good extraction was."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Extraction is the most expensive part of GraphRAG (one or more LLM calls per chunk over the whole corpus). Use a cheaper model for extraction, cache aggressively, and only re-extract changed documents incrementally rather than rebuilding the entire graph."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Knowledge graphs are manufactured from text in four stages: entity extraction, relationship extraction, resolution, and community summarization.",
+          "Use structured outputs to make LLM extraction schema-valid and parseable.",
+          "Leiden community detection produces hierarchical topic clusters whose LLM summaries power global queries.",
+          "Entity resolution is the make-or-break step, and whole-corpus extraction is the dominant cost — cache and extract incrementally."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "30 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["entity extraction", "relationship extraction", "entity resolution", "Leiden community detection", "community summaries"],
+    "nextLesson": "les-04-03"
+  }
+}

@@ -1,0 +1,148 @@
+1
+00:00:00,100 --> 00:00:09,987
+A long-horizon agent is a goldfish with a growing tank: every turn adds water until the original goal is a speck in a murky 150,000-token pool.
+
+2
+00:00:09,937 --> 00:00:20,387
+Compaction is the moment you scoop the agent out, distill what it has learned and decided into a clean paragraph, and drop it back into fresh water carrying only that distillate.
+
+3
+00:00:20,387 --> 00:00:24,962
+Done well, the agent runs for hours without losing the thread.
+
+4
+00:00:24,962 --> 00:00:28,850
+Done poorly, it forgets the one decision that mattered.
+
+5
+00:00:28,850 --> 00:00:31,000
+What Compaction Is.
+
+6
+00:00:31,000 --> 00:00:43,800
+Compaction (a.k.a. summarize-and-reinitialize) replaces a long, accumulated message history with a compact summary, then continues the conversation from that summary as if it were the new starting state.
+
+7
+00:00:43,800 --> 00:00:51,912
+It is triggered when the context approaches a threshold (say 70-80% of the window) or after a logical milestone.
+
+8
+00:00:51,912 --> 00:01:09,512
+The art is in what survives: durable decisions ('chose Postgres over Mongo because of ACID needs'), established facts, open tasks, and user constraints must be preserved; while stale tool output, superseded intermediate reasoning, and resolved sub-problems should be discarded.
+
+9
+00:01:09,512 --> 00:01:18,150
+Compaction is the agentic analogue of taking clean meeting minutes — you keep the conclusions and action items, not the verbatim transcript.
+
+10
+00:01:18,150 --> 00:01:19,800
+Key point.
+
+11
+00:01:19,800 --> 00:01:29,175
+Compaction distills accumulated history into a summary that preserves decisions, facts, tasks, and constraints while discarding stale detail.
+
+12
+00:01:29,175 --> 00:01:33,450
+There is a diagram here illustrating how these components relate.
+
+13
+00:01:33,450 --> 00:01:37,637
+Here is a code example: A Recall-First Compaction Routine.
+
+14
+00:01:37,637 --> 00:01:41,712
+Recall-first: tune the prompt to over-retain initially.
+
+15
+00:01:41,712 --> 00:01:46,450
+Dropping a decision is the costly failure; trim for precision later.
+
+16
+00:01:46,450 --> 00:01:53,487
+Keeping the last few turns verbatim preserves immediate conversational continuity the summary would make stilted.
+
+17
+00:01:53,487 --> 00:02:04,212
+Trigger compaction on a token threshold (for example, 75%), not every turn — compaction itself costs an large language model (LLM) call.
+
+18
+00:02:04,212 --> 00:02:08,575
+Tuning the Compaction Prompt: Recall First, Then Precision.
+
+19
+00:02:08,575 --> 00:02:15,137
+Compaction quality lives or dies on the prompt, and the right tuning order is recall before precision.
+
+20
+00:02:15,137 --> 00:02:27,362
+First, iterate until the summary never drops a load-bearing item — run it on real agent traces and check that every decision, constraint, and open task survives, even if the summary is bloated.
+
+21
+00:02:27,362 --> 00:02:36,375
+Only once recall is solid do you tighten for precision: trim redundancy, compress verbose rationale, drop genuinely resolved threads.
+
+22
+00:02:36,375 --> 00:02:51,237
+The reason for this order is asymmetric cost: a summary that is 200 tokens too long merely wastes budget, but a summary that silently drops 'the user requires GDPR compliance' can cause a catastrophic wrong action ten turns later.
+
+23
+00:02:51,237 --> 00:03:01,887
+Always preserve source handles (ids, paths) so any detail the summary omitted can be re-fetched just-in-time (Module 5) rather than being lost forever.
+
+24
+00:03:01,887 --> 00:03:03,537
+Key point.
+
+25
+00:03:03,537 --> 00:03:12,537
+Tune compaction for high recall first (never drop decisions), then for precision; always keep handles so omitted detail is re-fetchable.
+
+26
+00:03:12,537 --> 00:03:14,500
+Important warning.
+
+27
+00:03:14,500 --> 00:03:21,875
+Common Mistake: Compacting too aggressively or too early, repeatedly re-summarizing already-summarized text.
+
+28
+00:03:21,875 --> 00:03:27,025
+Each pass is lossy; over-compaction erodes detail into vague mush.
+
+29
+00:03:27,025 --> 00:03:32,337
+Trigger on a real threshold and keep recent turns verbatim to anchor continuity.
+
+30
+00:03:32,337 --> 00:03:33,687
+Tip.
+
+31
+00:03:33,687 --> 00:03:45,087
+Pro Tip: Version your compaction prompt and evaluate it like a model: assemble a set of real traces with known must-keep items, then measure what fraction survive (a recall metric).
+
+32
+00:03:45,087 --> 00:03:51,000
+This turns 'the agent feels forgetful' into a number you can regression-test (Module 8).
+
+33
+00:03:51,000 --> 00:03:53,925
+Let us recap the key takeaways.
+
+34
+00:03:53,925 --> 00:04:02,062
+1. Compaction summarizes accumulated history and reinitializes the agent from that distillate to fight context rot.
+
+35
+00:04:02,062 --> 00:04:10,225
+2. Preserve decisions, facts, open tasks, and constraints; discard stale tool output and resolved reasoning.
+
+36
+00:04:10,225 --> 00:04:18,225
+3. Tune the compaction prompt for recall first, then precision — dropping a decision is far costlier than being verbose.
+
+37
+00:04:18,225 --> 00:04:26,100
+4. Trigger on a token threshold, keep recent turns verbatim, and retain source handles for just-in-time re-fetching.
+

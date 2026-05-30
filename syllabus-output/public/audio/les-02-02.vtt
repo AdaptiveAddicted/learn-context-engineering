@@ -1,0 +1,140 @@
+1
+00:00:00,100 --> 00:00:10,675
+There is a fundamental tension in chunking you cannot resolve by picking a better size: small chunks retrieve well but read poorly, while large chunks read well but retrieve poorly.
+
+2
+00:00:10,625 --> 00:00:16,587
+Advanced indexing breaks the tension by decoupling the unit you search from the unit you return.
+
+3
+00:00:16,587 --> 00:00:21,400
+You search tiny, precise fragments and return their richer parents.
+
+4
+00:00:21,400 --> 00:00:27,637
+This single idea — index small, return big — underpins most state-of-the-art retrieval.
+
+5
+00:00:27,637 --> 00:00:31,387
+Decoupling Retrieval Units from Context Units.
+
+6
+00:00:31,387 --> 00:00:34,262
+The pattern has several named forms.
+
+7
+00:00:34,262 --> 00:00:43,700
+Parent-document retrieval indexes small child chunks but, on a hit, returns the larger parent chunk (or whole section) for the model to read.
+
+8
+00:00:43,700 --> 00:00:50,675
+Sentence-window retrieval indexes single sentences and returns a window of N sentences around each hit.
+
+9
+00:00:50,675 --> 00:01:00,012
+Hierarchical (auto-merging) indexing builds a tree of chunks; if enough sibling leaves are retrieved, it merges up to the parent node automatically.
+
+10
+00:01:00,012 --> 00:01:14,387
+Multi-vector indexing stores several vectors per document — for example, embeddings of a summary, of hypothetical questions the doc answers, and of the raw text — so a query can match whichever representation is most similar.
+
+11
+00:01:14,387 --> 00:01:20,462
+All four share one DNA: search a precise representation, deliver a complete one.
+
+12
+00:01:20,462 --> 00:01:22,112
+Key point.
+
+13
+00:01:22,112 --> 00:01:29,737
+Index small for precise matching, return large for complete reading — search and context units should be decoupled.
+
+14
+00:01:29,737 --> 00:01:34,012
+There is a diagram here illustrating how these components relate.
+
+15
+00:01:34,012 --> 00:01:38,812
+Here is a code example: Parent-Document Retrieval with LlamaIndex.
+
+16
+00:01:38,812 --> 00:01:44,675
+Only leaf nodes are embedded, so the vector store stays small and matching stays precise.
+
+17
+00:01:44,675 --> 00:01:51,062
+The docstore holds all levels; the retriever uses parent links to merge upward at query time.
+
+18
+00:01:51,062 --> 00:01:58,875
+AutoMergingRetriever returns the parent when several of its children are retrieved — coherent context without over-chunking.
+
+19
+00:01:58,875 --> 00:02:15,012
+When Each Strategy Beats Naive Top-K. Reach for summary-index / multi-vector when documents are long and heterogeneous and a single raw-text embedding washes out the topic — indexing a generated summary or hypothetical-question vector restores matchability.
+
+20
+00:02:15,012 --> 00:02:25,400
+Reach for sentence-window or parent-document when answers need surrounding context (definitions, procedures, legal clauses) that a bare matching chunk omits.
+
+21
+00:02:25,400 --> 00:02:34,312
+Reach for hierarchical / auto-merging when documents have natural nesting and you want the system to dynamically choose granularity per query.
+
+22
+00:02:34,312 --> 00:02:39,887
+Naive top-k flat chunks remain fine for short, homogeneous FAQs.
+
+23
+00:02:39,887 --> 00:02:50,700
+The cost of these methods is storage and indexing complexity — more vectors, a docstore, link bookkeeping — which is almost always worth it for the precision-plus-coherence payoff.
+
+24
+00:02:50,700 --> 00:02:52,350
+Key point.
+
+25
+00:02:52,350 --> 00:03:01,212
+Multi-vector fixes weak matchability; window/parent fixes missing context; hierarchical adapts granularity per query.
+
+26
+00:03:01,212 --> 00:03:02,562
+Tip.
+
+27
+00:03:02,562 --> 00:03:19,525
+Pro Tip: Multi-vector indexing of hypothetical questions (generate 3-5 questions each chunk answers, embed those) is a cheap, dramatic recall boost for FAQ-style corpora, because user queries look like questions, not like the declarative source text.
+
+28
+00:03:19,525 --> 00:03:21,487
+Important warning.
+
+29
+00:03:21,487 --> 00:03:28,850
+Watch the budget: Parent-document and auto-merging can balloon the assembled context if many parents merge at once.
+
+30
+00:03:28,850 --> 00:03:37,662
+Always pair them with the re-ranking (Module 3) and token-budgeting (Module 6) steps so a few large parents don't blow your window.
+
+31
+00:03:37,662 --> 00:03:40,587
+Let us recap the key takeaways.
+
+32
+00:03:40,587 --> 00:03:48,225
+1. Decouple the search unit from the context unit: index small for precision, return large for coherence.
+
+33
+00:03:48,225 --> 00:03:56,437
+2. Parent-document, sentence-window, hierarchical/auto-merging, and multi-vector are the core advanced patterns.
+
+34
+00:03:56,437 --> 00:04:04,537
+3. Multi-vector (summaries, hypothetical questions) rescues matchability for long, heterogeneous documents.
+
+35
+00:04:04,537 --> 00:04:12,412
+4. These methods add storage and complexity and can inflate context — always pair them with re-ranking and budgeting.
+

@@ -1,0 +1,180 @@
+1
+00:00:00,100 --> 00:00:04,087
+An unevaluated system is a hope, not a product.
+
+2
+00:00:04,037 --> 00:00:13,412
+The framework now retrieves, remembers, orchestrates, and defends — but you cannot ship it until you can prove it works and guarantee it keeps working.
+
+3
+00:00:13,412 --> 00:00:27,225
+This final lesson wraps the framework in evaluation, tracing, and a deployment gate, then steps back for the capstone review: critiquing your design against the full course rubric and planning the hardening every production system needs.
+
+4
+00:00:27,225 --> 00:00:30,700
+This is where 'I built it' becomes 'I can defend it.
+
+5
+00:00:30,700 --> 00:00:34,862
+Wrapping the Framework With Evals, Tracing, and a Gate.
+
+6
+00:00:34,862 --> 00:00:40,675
+Three observability layers make the framework production-trustworthy, each from Module 8.
+
+7
+00:00:40,675 --> 00:00:55,862
+RAGAS evals (Module 8.1) run your regression set through the full agent on every change, scoring faithfulness, answer relevancy, context precision, and recall — so a refactor that quietly drops quality is caught immediately.
+
+8
+00:00:55,862 --> 00:01:14,150
+Tracing (Module 8.2) instruments every stage and agent node (retrieve, fuse, rerank, compress, assemble, guard, generate) with spans, so when a live answer is wrong you can see which stage failed — the retriever returned junk, or the assembler pruned the key chunk.
+
+9
+00:01:14,150 --> 00:01:33,175
+An Azure AI Foundry eval gate (Module 8.3) turns evaluation into a release control: continuous evaluation scores live traffic against SLA thresholds with alerts, and a CI gate blocks any deployment whose groundedness or retrieval score falls below threshold on the regression set.
+
+10
+00:01:33,175 --> 00:01:41,275
+Together they close the loop: develop, evaluate, gate, deploy, monitor, and use traces to diagnose any alert.
+
+11
+00:01:41,275 --> 00:01:52,112
+The framework is not just functional — it is measurable, debuggable, and defended against regression, which is the difference between a demo and a system you would put in front of real users.
+
+12
+00:01:52,112 --> 00:01:53,762
+Key point.
+
+13
+00:01:53,762 --> 00:02:05,425
+Wrap the framework with RAGAS regression evals, per-stage tracing, and an Azure AI Foundry gate that blocks releases below SLA — measurable, debuggable, regression-proof.
+
+14
+00:02:05,425 --> 00:02:09,700
+There is a diagram here illustrating how these components relate.
+
+15
+00:02:09,700 --> 00:02:15,550
+Here is a code example: The Release Gate: Eval the Full Framework, Block on Regression.
+
+16
+00:02:15,550 --> 00:02:25,512
+Evaluate the FULL agent end-to-end (guardrails, retrieval, memory, generation) — gating on the real request path, not an isolated component.
+
+17
+00:02:25,512 --> 00:02:34,575
+The gate compares each metric to its SLA threshold; any breach fails the build, making quality a hard release requirement, not a hope.
+
+18
+00:02:34,575 --> 00:02:43,875
+Pair the pre-release gate with Foundry continuous eval on live traffic — the same SLA enforced both before deploy and continuously after.
+
+19
+00:02:43,875 --> 00:02:46,937
+Capstone Review and Production Hardening.
+
+20
+00:02:46,937 --> 00:02:52,700
+Step back and critique the framework against the full course rubric, module by module.
+
+21
+00:02:52,700 --> 00:02:58,912
+Context quality (M1): does the assembler spend the attention budget on high-signal content?
+
+22
+00:02:58,912 --> 00:03:08,162
+Retrieval (M2-4): does fused vector+hybrid+graph beat any single strategy on your evals, and is graph routed by need?
+
+23
+00:03:08,162 --> 00:03:17,337
+Compression/memory (M6-7): does budget-aware assembly hold the window, and does memory persist the right facts without bloat?
+
+24
+00:03:17,337 --> 00:03:23,237
+Optimization (M9): are prompts compiled and typed contracts enforced at every seam?
+
+25
+00:03:23,237 --> 00:03:31,275
+Security (M10): are injection defenses, PII redaction, and access control structurally on the request path?
+
+26
+00:03:31,275 --> 00:03:35,925
+Evaluation (M8): is there a regression gate and live monitoring?
+
+27
+00:03:35,925 --> 00:04:05,950
+Then plan production hardening the prototype lacks: load and latency testing under realistic concurrency; cost monitoring with per-query budgets and alerts (M8.4); graceful degradation (fall back to a simpler path if the re-ranker or graph store is down); a red-team pass with injection payloads against the live guardrails; data lifecycle automation (retention, deletion, residency from M10.3-4); and the audit-trail completeness an enterprise review demands.
+
+28
+00:04:05,950 --> 00:04:17,662
+The honest senior move is to name what is not yet production-ready — every prototype has gaps — and sequence the hardening, because a system you can critique rigorously is a system you can actually ship.
+
+29
+00:04:17,662 --> 00:04:19,312
+Key point.
+
+30
+00:04:19,312 --> 00:04:31,462
+Critique the framework against every module's rubric, then plan hardening: load/latency tests, cost monitoring, graceful degradation, red-teaming, and data lifecycle automation.
+
+31
+00:04:31,462 --> 00:04:32,812
+Tip.
+
+32
+00:04:32,812 --> 00:04:35,100
+Pro Tip: Keep a
+
+33
+00:04:35,260 --> 00:04:44,460
+living 'production-readiness' checklist mapping each course module to a control in your framework and its current status (done / partial / gap).
+
+34
+00:04:44,410 --> 00:04:53,447
+It doubles as your hardening backlog and the artifact you walk a review board through — it directly feeds the governance mapping of Module 10.4.
+
+35
+00:04:53,447 --> 00:04:55,272
+Interview tip.
+
+36
+00:04:55,272 --> 00:05:01,260
+Interview Tip: Asked 'is your system production-ready?', never say an unqualified yes.
+
+37
+00:05:01,260 --> 00:05:16,685
+The senior answer names the gaps — 'retrieval and security are solid and gated by evals; I'd still add load testing, graceful degradation, and a live red-team pass before GA.' Rigorous self-critique signals more maturity than false confidence.
+
+38
+00:05:16,685 --> 00:05:18,122
+Note.
+
+39
+00:05:18,122 --> 00:05:41,622
+Note: You have now connected every module into one system: context theory (M1), retrieval (M2-4), agentic context (M5), compression (M6), memory (M7), evaluation (M8), optimization (M9), and security/governance (M10), assembled into a pluggable, observable, secure framework.
+
+40
+00:05:41,622 --> 00:05:47,260
+That synthesis — not any single technique — is what context engineering is.
+
+41
+00:05:47,260 --> 00:05:50,185
+Let us recap the key takeaways.
+
+42
+00:05:50,185 --> 00:05:59,472
+1. Wrap the framework with RAGAS regression evals, per-stage tracing, and an Azure AI Foundry gate that blocks sub-SLA releases.
+
+43
+00:05:59,472 --> 00:06:08,660
+2. Evaluate the full end-to-end agent on the real request path, and enforce the same SLA on live traffic via continuous eval.
+
+44
+00:06:08,660 --> 00:06:18,272
+3. Critique the design against every module's rubric — context quality, retrieval, memory, optimization, security, evaluation.
+
+45
+00:06:18,272 --> 00:06:28,585
+4. Plan production hardening: load/latency testing, cost monitoring, graceful degradation, live red-teaming, and data lifecycle automation.
+

@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-07-02",
+  "title": "Long-Term Memory with mem0 and Vector-Backed Stores",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Knowing the taxonomy is theory; making memory *work* is a brutally practical problem of writes. Store too eagerly and your memory fills with duplicates, contradictions, and trivia until retrieval returns noise. Store too timidly and the agent forgets the things that mattered. mem0 exists to solve exactly this — an extract-update-retrieve layer that decides what is worth remembering, reconciles it with what you already know, and serves it back on demand. This lesson builds disciplined long-term memory."
+      },
+      {
+        "type": "concept",
+        "heading": "Extract, Update, Retrieve",
+        "body": "mem0 implements long-term memory as a three-phase loop. **Extract**: after an interaction, an LLM pulls out candidate durable facts ('user is vegetarian', 'prefers email over phone') rather than storing the raw transcript. **Update**: each candidate is reconciled against existing memories — is this *new* (add), a *duplicate* (skip), a *refinement* (merge), or a *contradiction* of an older fact (update/replace)? This reconciliation is the heart of the system and what prevents the memory from rotting. **Retrieve**: at inference, relevant memories are fetched by semantic similarity to the current context and injected into the window. The store underneath is typically a vector index (optionally augmented with a graph for related facts). The result is a compact, current, non-redundant set of facts instead of an ever-growing log.",
+        "keyPoint": "mem0 runs extract (distill facts) → update (reconcile vs. existing: add/merge/replace) → retrieve (inject relevant memories).",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    I[Interaction] --> EX[Extract\\nLLM distills candidate facts]\n    EX --> UP{Update: reconcile}\n    UP -->|new| ADD[Add memory]\n    UP -->|duplicate| SKIP[Skip]\n    UP -->|refines existing| MERGE[Merge]\n    UP -->|contradicts| REPLACE[Update/replace]\n    ADD --> ST[(Vector + graph store)]\n    MERGE --> ST\n    REPLACE --> ST\n    ST -->|similarity to current ctx| RET[Retrieve → inject]\n    style UP fill:#5c3a1e,color:#fff\n    style ST fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Disciplined Memory with mem0",
+        "language": "python",
+        "code": "from mem0 import Memory\n\n# Configure mem0 over an LLM + embedder + vector store (Azure OpenAI here).\nconfig = {\n    \"llm\": {\"provider\": \"azure_openai\",\n            \"config\": {\"model\": \"gpt-4o\", \"temperature\": 0}},\n    \"embedder\": {\"provider\": \"azure_openai\",\n                 \"config\": {\"model\": \"text-embedding-3-large\"}},\n    \"vector_store\": {\"provider\": \"qdrant\",\n                     \"config\": {\"collection_name\": \"user_memory\"}},\n}\nmemory = Memory.from_config(config)\n\n# ADD: mem0 EXTRACTS durable facts from the turn, not the raw text.\nmemory.add(\n    messages=[{\"role\": \"user\",\n               \"content\": \"I'm vegetarian and I always prefer email over phone calls.\"}],\n    user_id=\"u-123\",   # scope memory per user (governance, Module 10)\n)\n\n# Later turn that CONTRADICTS a prior fact -> mem0 UPDATES, not duplicates.\nmemory.add(\n    messages=[{\"role\": \"user\", \"content\": \"Actually, call me instead of emailing.\"}],\n    user_id=\"u-123\",\n)\n\n# RETRIEVE only the memories relevant to the current query.\nrelevant = memory.search(query=\"how should we contact this user?\",\n                         user_id=\"u-123\", limit=3)\nfor m in relevant[\"results\"]:\n    print(round(m[\"score\"], 3), m[\"memory\"])\n# 0.91 Prefers phone calls over email   <- reconciled, old 'prefer email' replaced\n# 0.74 Is vegetarian",
+        "annotations": [
+          { "line": 15, "note": "memory.add does NOT store the message verbatim — an LLM extracts durable facts, so trivia and phrasing noise stay out of memory." },
+          { "line": 18, "note": "user_id scopes memory per user — essential for privacy, access control, and the right-to-be-forgotten (Module 10)." },
+          { "line": 22, "note": "The contradicting statement triggers an UPDATE: mem0 replaces 'prefers email' rather than storing a conflicting duplicate." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Write Policies That Avoid Redundancy and Drift",
+        "body": "The failure mode of naive memory is **drift**: contradictory facts coexist ('prefers email' AND 'prefers phone'), duplicates pile up, and stale facts are never retired, so retrieval surfaces noise and the agent acts on outdated beliefs. A disciplined **write policy** counters this with explicit rules. *Deduplicate* before adding (semantic match against existing memories). *Reconcile contradictions* by recency or explicit user correction, replacing rather than appending. *Decay or expire* time-sensitive facts ('current project = X' should not outlive the project). *Gate by importance* — not every utterance deserves to be remembered; store preferences and stable facts, not one-off small talk. mem0 handles much of this, but you still tune the extraction prompt and importance threshold for your domain, and you validate memory quality with the same eval mindset as retrieval (Module 8): does the memory the agent retrieves actually improve its answers?",
+        "keyPoint": "Good write policies deduplicate, reconcile contradictions by recency, expire stale facts, and gate by importance to prevent memory drift."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Privacy is a write decision**: Every fact you durably store about a user is a data-governance liability. Scope memory per user, support deletion (right to be forgotten), avoid storing sensitive PII as memories, and make retention explicit. Memory and privacy are inseparable — revisited in Module 10."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Log every memory *write* with its trigger and the reconciliation decision (add/merge/replace). When an agent later behaves on a wrong belief, this audit trail tells you exactly which interaction wrote the bad memory — debugging memory without it is guesswork."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "mem0 implements long-term memory as extract (distill facts), update (reconcile), and retrieve (inject relevant).",
+          "Reconciliation — add/merge/replace against existing memories — is what stops memory from rotting into noise.",
+          "Disciplined write policies deduplicate, resolve contradictions by recency, expire stale facts, and gate by importance.",
+          "Memory is a privacy surface: scope per user, support deletion, and audit every write."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "28 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["mem0", "extract-update-retrieve", "memory write policy", "memory drift", "deduplication", "memory expiry"],
+    "nextLesson": "les-07-03"
+  }
+}

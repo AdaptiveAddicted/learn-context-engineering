@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-02-01",
+  "title": "Chunking Strategies: Fixed, Recursive, Semantic, and Structure-Aware",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Chunking is the most underrated decision in the entire pipeline. It happens once, at ingestion, and silently caps the quality of everything downstream — because a retriever can only return chunks you created, and a chunk that splits a sentence from its subject, or a clause from its number, is poison no re-ranker can cure. Get chunking right and mediocre retrieval still works; get it wrong and the best embedding model in the world returns confident nonsense."
+      },
+      {
+        "type": "concept",
+        "heading": "Four Families of Chunking",
+        "body": "**Fixed-size** chunking slices text every N tokens with some overlap. It is fast, trivial, and indifferent to meaning — it will happily cut mid-sentence. **Recursive character** chunking tries a hierarchy of separators (paragraph, then line, then sentence, then word) so it breaks at the most natural boundary that still fits the size limit; it is the sensible default. **Semantic** chunking embeds sentences and starts a new chunk when the embedding distance between consecutive sentences spikes, keeping topically coherent runs together at the cost of an embedding pass over the whole corpus. **Structure-aware** chunking respects the document's own skeleton — Markdown headings, HTML sections, PDF layout, code functions — so a chunk maps to a meaningful unit. The best production systems often combine structure-aware splitting *first*, then recursive splitting within oversized sections.",
+        "keyPoint": "Recursive is the safe default; structure-aware is best when documents have clear structure; semantic helps prose with drifting topics.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TD\n    DOC[Raw Document] --> Q{Has clear structure?\\nheadings/HTML/code}\n    Q -->|Yes| STRUCT[Structure-aware split\\nby headings/sections]\n    Q -->|No| P{Topic drifts a lot?}\n    P -->|Yes| SEM[Semantic split\\non embedding distance]\n    P -->|No| REC[Recursive split\\nparagraph→line→sentence]\n    STRUCT --> BIG{Section > max size?}\n    BIG -->|Yes| REC\n    BIG -->|No| OK[Emit chunk + metadata]\n    SEM --> OK\n    REC --> OK\n    style OK fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Recursive and Structure-Aware Chunking in LangChain",
+        "language": "python",
+        "code": "from langchain_text_splitters import (\n    RecursiveCharacterTextSplitter,\n    MarkdownHeaderTextSplitter,\n)\n\nmarkdown = \"\"\"# Onboarding Guide\n## Accounts\nStandard accounts have a $500/day ATM limit. Premium accounts have $2,000.\n## Security\nEnable MFA from Settings > Security. Sessions expire after 15 minutes idle.\n\"\"\"\n\n# 1) Structure-aware: split on headings first, carrying the heading as metadata.\nheader_splitter = MarkdownHeaderTextSplitter(\n    headers_to_split_on=[(\"#\", \"h1\"), (\"##\", \"h2\")]\n)\nsections = header_splitter.split_text(markdown)\n\n# 2) Recursive: split any oversized section at natural boundaries.\n#    chunk_size in tokens-equivalent chars; overlap preserves cross-boundary context.\nchar_splitter = RecursiveCharacterTextSplitter(\n    chunk_size=512,\n    chunk_overlap=64,\n    separators=[\"\\n\\n\", \"\\n\", \". \", \" \", \"\"],\n)\nchunks = char_splitter.split_documents(sections)\n\nfor c in chunks:\n    print(c.metadata, \"->\", c.page_content[:50])\n# {'h1': 'Onboarding Guide', 'h2': 'Accounts'} -> Standard accounts have a $500/day ATM limit. Prem...\n# {'h1': 'Onboarding Guide', 'h2': 'Security'} -> Enable MFA from Settings > Security. Sessions expi...",
+        "annotations": [
+          { "line": 18, "note": "Heading metadata travels with the chunk, so retrieval can filter by section and the model sees where the text came from." },
+          { "line": 24, "note": "chunk_overlap of ~10-15% keeps a sentence that straddles a boundary recoverable in at least one chunk." },
+          { "line": 26, "note": "The separator list is tried in order: paragraphs first, characters last — the essence of recursive splitting." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Choosing Chunk Size and Overlap",
+        "body": "Chunk size trades **recall** against **precision-per-token**. Small chunks (128-256 tokens) are precise — a hit is almost entirely on-topic — but fragment ideas and force you to retrieve more of them, raising assembly cost. Large chunks (1,000+ tokens) capture whole arguments but dilute the embedding (one vector now averages several topics) and waste budget on irrelevant sentences. Three rules of thumb: (1) match the chunk to the *answer unit* — if answers are single facts, go small; if they are multi-sentence explanations, go medium (~512). (2) Respect your embedding model's effective context; most retrieval embedders are tuned for a few hundred tokens, so a 2,000-token chunk is poorly represented. (3) Set overlap to 10-15% of chunk size to avoid orphaning boundary-straddling facts. Then *measure* with the eval techniques from Module 8 — chunking is the single highest-leverage parameter to sweep.",
+        "keyPoint": "Match chunk size to the answer unit, respect the embedder's effective length, use 10-15% overlap, and tune empirically."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Choosing one global chunk size for a heterogeneous corpus. A 512-token chunk is fine for prose but shreds tables and code. Route by document type: structure-aware for code and Markdown, table-aware extraction for spreadsheets, recursive for free text."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Always attach rich metadata at chunk time — source id, section path, document date, access tags. You cannot add it later without re-indexing, and you will need it for filtering (Module 2.4), governance (Module 10), and citations."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Chunking happens once and caps downstream quality; a bad split cannot be fixed by retrieval or re-ranking.",
+          "Recursive splitting is the default, structure-aware is best for structured docs, semantic helps drifting prose.",
+          "Size trades recall vs. precision-per-token: match chunks to the answer unit and the embedder's effective length.",
+          "Attach metadata at chunk time and tune chunk size/overlap empirically against an eval set."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "20 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["fixed-size chunking", "recursive chunking", "semantic chunking", "structure-aware chunking", "chunk overlap", "chunk metadata"],
+    "nextLesson": "les-02-02"
+  }
+}

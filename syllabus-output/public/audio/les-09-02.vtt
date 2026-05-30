@@ -1,0 +1,168 @@
+1
+00:00:00,100 --> 00:00:03,075
+You have hand-tuned prompts all course.
+
+2
+00:00:03,025 --> 00:00:08,512
+DSPy proposes something radical: stop writing prompt strings entirely.
+
+3
+00:00:08,512 --> 00:00:19,787
+Instead, declare what each step should do as a typed signature, compose those steps as modules, and let a compiler generate the actual prompt wording — optimized against your metric.
+
+4
+00:00:19,787 --> 00:00:26,287
+It is the shift from hand-coding assembly to writing high-level code and letting a compiler emit the assembly.
+
+5
+00:00:26,287 --> 00:00:34,825
+For context engineering, it means your few-shot examples and instructions become compiled artifacts, not handcrafted guesses.
+
+6
+00:00:34,825 --> 00:00:38,450
+Signatures, Modules, and Compilers.
+
+7
+00:00:38,450 --> 00:00:41,662
+DSPy has three core abstractions.
+
+8
+00:00:41,662 --> 00:00:52,987
+A signature is a typed declaration of a step's input and output fields with a short description — question, context -> answer — specifying what to do, never how to phrase it.
+
+9
+00:00:52,987 --> 00:01:08,562
+A module is a composable unit that implements a signature using a strategy (for example, dspy.Predict for a direct call, dspy.ChainOfThought to add reasoning); modules compose into pipelines just like neural network layers.
+
+10
+00:01:08,562 --> 00:01:21,475
+A compiler (optimizer/teleprompter) takes your program, a training set, and a metric, then searches for the prompt instructions and few-shot demonstrations that maximize the metric — automatically.
+
+11
+00:01:21,475 --> 00:01:25,512
+The profound separation here is program logic versus.
+
+12
+00:01:25,512 --> 00:01:32,500
+prompt wording: you author the logic (signatures and module composition) and the compiler authors the wording.
+
+13
+00:01:32,500 --> 00:01:37,287
+Change models and you recompile rather than re-hand-tuning every prompt.
+
+14
+00:01:37,287 --> 00:01:38,937
+Key point.
+
+15
+00:01:38,937 --> 00:01:49,250
+Signatures declare what (typed I/O), modules compose how (Predict/ChainOfThought), and the compiler generates optimized prompt wording from a metric.
+
+16
+00:01:49,250 --> 00:01:53,525
+There is a diagram here illustrating how these components relate.
+
+17
+00:01:53,525 --> 00:02:01,525
+Here is a code example: A retrieval augmented generation (RAG) Pipeline as DSPy Signatures and Modules.
+
+18
+00:02:01,525 --> 00:02:09,400
+The signature's docstring and field descriptions are the only 'instructions' you write — DSPy turns them into the actual prompt.
+
+19
+00:02:09,400 --> 00:02:18,950
+Swapping dspy.ChainOfThought for dspy.Predict changes the strategy without touching prompt text — logic and wording are decoupled.
+
+20
+00:02:18,950 --> 00:02:23,600
+No prompt strings anywhere: this is the core DSPy promise.
+
+21
+00:02:23,600 --> 00:02:29,912
+The compiler (lesson 09-03) then optimizes the generated wording.
+
+22
+00:02:29,912 --> 00:02:33,162
+Why Decoupling Logic From Wording Matters.
+
+23
+00:02:33,162 --> 00:02:37,387
+Hand-written prompts are brittle in three ways DSPy fixes.
+
+24
+00:02:37,387 --> 00:02:47,962
+They are model-specific — a prompt tuned for one model often underperforms on another, forcing a re-tune on every migration; DSPy recompiles instead.
+
+25
+00:02:47,962 --> 00:02:57,712
+They are unoptimized — humans guess at instructions and example choices, while a compiler searches the space against a metric and reliably beats the guess.
+
+26
+00:02:57,712 --> 00:03:09,237
+They are entangled — logic and wording are mashed into one string, so changing the pipeline means rewriting prose; DSPy keeps the composable logic separate from the generated text.
+
+27
+00:03:09,237 --> 00:03:28,412
+For context engineering specifically, this means your high-signal few-shot examples (Module 1) and instruction phrasing become data-driven artifacts produced by optimization, not artisanal handcraft — which is exactly what you exploit in the next lesson to compile high-signal context automatically.
+
+28
+00:03:28,412 --> 00:03:30,062
+Key point.
+
+29
+00:03:30,062 --> 00:03:40,037
+Hand prompts are model-specific, unoptimized, and entangled; DSPy makes wording a recompilable, metric-optimized artifact separate from logic.
+
+30
+00:03:40,037 --> 00:03:41,862
+Interview tip.
+
+31
+00:03:41,862 --> 00:03:56,712
+Interview Tip: Describe DSPy as 'PyTorch for prompts' — you define the program's structure (signatures, modules) and a compiler optimizes the parameters (prompt wording, few-shot examples) against a loss (your metric).
+
+32
+00:03:56,712 --> 00:04:02,237
+That framing instantly conveys why it scales better than manual prompt engineering.
+
+33
+00:04:02,237 --> 00:04:03,675
+Note.
+
+34
+00:04:03,675 --> 00:04:08,750
+Note: DSPy does not eliminate prompt knowledge — it relocates it.
+
+35
+00:04:08,750 --> 00:04:16,287
+You still design signatures and choose modules thoughtfully, and you still need a good metric and trainset (Module 8).
+
+36
+00:04:16,287 --> 00:04:20,000
+DSPy automates the tuning, not the thinking.
+
+37
+00:04:20,000 --> 00:04:22,925
+Let us recap the key takeaways.
+
+38
+00:04:22,925 --> 00:04:32,450
+1. DSPy replaces hand-written prompts with signatures (typed what), modules (composable how), and a compiler (optimized wording).
+
+39
+00:04:32,450 --> 00:04:39,787
+2. You author program logic; the compiler authors prompt text and few-shot examples against a metric.
+
+40
+00:04:39,787 --> 00:04:42,525
+3. This decoupling makes
+
+41
+00:04:42,676 --> 00:04:49,826
+pipelines portable across models (recompile, don't re-tune) and reliably beats hand-guessed prompts.
+
+42
+00:04:49,776 --> 00:04:58,488
+4. For context engineering, few-shot examples and instructions become data-driven artifacts, not artisanal handcraft.
+

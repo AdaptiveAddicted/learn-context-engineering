@@ -1,0 +1,82 @@
+{
+  "moduleId": "mod-04",
+  "quizTitle": "Check: Knowledge Graphs & GraphRAG",
+  "questions": [
+    {
+      "id": "q-04-01",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Which question is LEAST likely to be answered well by baseline vector RAG and most clearly motivates a knowledge graph?",
+      "options": [
+        { "id": "a", "text": "\"Which vendors are connected to the supplier that caused the March outage?\" — a multi-hop question whose answer lives in the relationships between documents that share little vocabulary.", "correct": true },
+        { "id": "b", "text": "\"What is the standard daily ATM withdrawal limit?\" — a single fact stated in one chunk.", "correct": false },
+        { "id": "c", "text": "\"What does error code TX-4096 mean?\" — a direct lookup with a distinctive token.", "correct": false },
+        { "id": "d", "text": "\"Summarize the security section of the onboarding guide.\" — a single-document summary.", "correct": false }
+      ],
+      "explanation": "Correct: multi-hop, relational questions need to traverse entity links the embeddings never co-locate, which is precisely where baseline RAG fails and graphs win. (b) and (c) are single-chunk facts that hybrid retrieval handles well. (d) is local to one document and needs no graph. The lesson's warning: don't over-engineer a graph for questions flat retrieval already answers.",
+      "relatedLesson": "les-04-01"
+    },
+    {
+      "id": "q-04-02",
+      "type": "scenario",
+      "difficulty": "medium",
+      "question": "A product analyst asks your Microsoft GraphRAG system: \"What are the recurring root-cause themes across ALL 200 of our incident reports this year?\" Minutes later a support engineer asks: \"What is Vendor-X responsible for, and who owns that relationship?\" Which GraphRAG query mode fits each, and what is the cost implication of each choice?",
+      "rubric": [
+        "Selects Global search for the aggregative, whole-corpus theme question — it map-reduces over community summaries to synthesize across everything.",
+        "Selects Local search for the entity-centric Vendor-X question — it gathers the entity's neighborhood plus source chunks, which is cheap and precise.",
+        "Notes that Global is the expensive mode (it fans out over many community reports) and should be reserved for genuinely aggregative questions.",
+        "Mentions DRIFT as the best choice when the question shape is unknown (breadth then depth), and Basic vector RAG when the graph adds nothing.",
+        "Bonus: routes the mode per query via a classifier rather than forcing one mode for all traffic."
+      ],
+      "sampleAnswer": "The theme question is aggregative and spans the whole corpus, so it needs Global search, which map-reduces across the Leiden community summaries to produce a synthesized answer — but that fan-out is the costly mode, so I'd reserve it for exactly this kind of question. The Vendor-X question is entity-centric, so Local search is right: it pulls Vendor-X's neighborhood and the source chunks, which is cheap and precise and a fine default. If I didn't know the question's shape I'd use DRIFT, and for a plain single fact I'd fall back to Basic vector RAG. Ideally a lightweight router picks the mode per query.",
+      "pitfalls": [
+        "Using Global for the entity question, paying map-reduce cost for something Local answers cheaply.",
+        "Assuming one mode is universally best instead of routing by question shape."
+      ],
+      "explanation": "GraphRAG offers Global (aggregative, expensive), Local (entity-centric, cheap default), DRIFT (breadth-then-depth for unknown questions), and Basic (vector RAG). Matching mode to question shape — and routing per query — is what keeps a graph system both accurate and affordable.",
+      "relatedLesson": "les-04-03"
+    },
+    {
+      "id": "q-04-03",
+      "type": "code-completion",
+      "difficulty": "medium",
+      "question": "Complete this structured graph-extraction setup so the LLM returns schema-valid entities and bounded-strength relationships instead of free text:",
+      "codeTemplate": "class Relationship(BaseModel):\n    source: str\n    target: str\n    label: str = Field(description=\"e.g. depends-on, caused, reports-to\")\n    strength: int = Field(___1___)        # bounded 1..10\n\nllm = AzureChatOpenAI(azure_deployment=\"gpt-4o\", temperature=0)\nextractor = llm.___2___(GraphExtract)   # force schema-valid JSON\nresult = extractor.invoke(\"Extract typed entities and directed relationships ...\")",
+      "blanks": [
+        { "id": "___1___", "answer": "ge=1, le=10", "hint": "Constrain the integer to the inclusive range 1 through 10." },
+        { "id": "___2___", "answer": "with_structured_output", "hint": "The LangChain method that binds a Pydantic schema and returns validated objects." }
+      ],
+      "explanation": "Reliable extraction is the foundation of graph build: `with_structured_output(GraphExtract)` forces the model to emit JSON matching the Pydantic schema, and `Field(ge=1, le=10)` makes an out-of-range strength a validation error rather than silent garbage. Extraction is the dominant cost of building a graph, so making it deterministic (temperature=0) and typed pays off downstream.",
+      "relatedLesson": "les-04-02"
+    },
+    {
+      "id": "q-04-04",
+      "type": "ordering",
+      "difficulty": "medium",
+      "question": "Put the four stages of knowledge-graph construction in the order GraphRAG performs them.",
+      "items": [
+        { "id": "s1", "text": "Entity extraction — pull typed, described entities from each chunk.", "correctPosition": 1 },
+        { "id": "s2", "text": "Relationship extraction — identify directed, labeled edges between entities.", "correctPosition": 2 },
+        { "id": "s3", "text": "Entity resolution — merge duplicate surface forms into canonical nodes.", "correctPosition": 3 },
+        { "id": "s4", "text": "Leiden community detection + per-community summaries.", "correctPosition": 4 }
+      ],
+      "explanation": "You extract entities, then the relationships among them, then resolve duplicates into canonical nodes, and only then detect communities and summarize them. Entity resolution must come before community detection — if 'MSFT', 'Microsoft', and 'Microsoft Corp' stay separate, the community structure (and every Global answer built on it) is corrupted. Entity resolution is the make-or-break stage.",
+      "relatedLesson": "les-04-02"
+    },
+    {
+      "id": "q-04-05",
+      "type": "coding-challenge",
+      "difficulty": "hard",
+      "question": "Implement a lightweight query router that selects a GraphRAG mode: 'global' for aggregative/thematic questions, 'local' for entity-centric questions, and 'basic' for simple single-fact lookups. (A production system would use an LLM classifier; here use keyword heuristics.)",
+      "starterCode": "def route_graphrag_mode(query: str) -> str:\n    \"\"\"Return one of: 'global', 'local', 'basic'.\n    Route by question shape so you only pay for expensive Global when needed.\"\"\"\n    pass",
+      "solutionCode": "def route_graphrag_mode(query: str) -> str:\n    q = query.lower()\n    global_cues = (\"all\", \"across\", \"themes\", \"overall\", \"recurring\", \"summarize\", \"common\")\n    entity_cues = (\"who\", \"vendor\", \"owns\", \"responsible\", \"relationship\", \"connected to\")\n    if any(c in q for c in global_cues):\n        return \"global\"\n    if any(c in q for c in entity_cues):\n        return \"local\"\n    return \"basic\"",
+      "hints": [
+        "Aggregative cues ('all', 'across', 'themes', 'overall') point to Global search.",
+        "Entity/relationship cues ('who', 'owns', 'responsible', 'connected to') point to Local search.",
+        "Default to Basic vector RAG for plain single-fact lookups so the graph cost is only paid when it helps; in production, swap the heuristics for an LLM classifier and validate it against your eval set."
+      ],
+      "explanation": "Routing by question shape is what keeps GraphRAG affordable — Global map-reduce is expensive, Local is cheap, and Basic skips the graph entirely. Keyword heuristics are a fine starting point but should be validated against your eval set and upgraded to an LLM classifier (and DRIFT when the shape is genuinely unknown).",
+      "relatedLesson": "les-04-03"
+    }
+  ]
+}

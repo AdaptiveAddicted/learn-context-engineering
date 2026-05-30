@@ -1,0 +1,168 @@
+1
+00:00:00,100 --> 00:00:03,862
+Every tool you give an agent is a double-edged sword.
+
+2
+00:00:03,812 --> 00:00:11,325
+Its schema sits in the context window on every single turn, taxing the attention budget whether or not the tool is used.
+
+3
+00:00:11,325 --> 00:00:17,325
+Its results flood back into the window, often as verbose JSON the model must wade through.
+
+4
+00:00:17,325 --> 00:00:24,437
+Tools are how agents act on the world — and one of the largest, most overlooked sources of context pollution.
+
+5
+00:00:24,437 --> 00:00:32,887
+Treating tool design as context engineering, not just A P I design, is what separates agents that scale from agents that drown.
+
+6
+00:00:32,887 --> 00:00:35,962
+The Schema Is Always-On Context.
+
+7
+00:00:35,962 --> 00:00:47,000
+When you register ten tools, every one of their names, descriptions, and parameter schemas is serialized into the context on every inference, before the model has done anything.
+
+8
+00:00:47,000 --> 00:01:01,137
+Twenty richly-documented tools can easily consume thousands of tokens of permanent overhead and, worse, confuse the model: overlapping or vaguely-described tools raise the chance it picks the wrong one or hallucinates parameters.
+
+9
+00:01:01,137 --> 00:01:06,250
+The design principles follow directly from Module 1's attention-budget thinking.
+
+10
+00:01:06,250 --> 00:01:12,525
+Keep the tool set minimal and orthogonal — no two tools should plausibly answer the same request.
+
+11
+00:01:12,525 --> 00:01:16,525
+Make each description token-efficient but unambiguous.
+
+12
+00:01:16,525 --> 00:01:20,237
+Use clear, non-overlapping parameter names.
+
+13
+00:01:20,237 --> 00:01:29,687
+The schema is a contract: it tells the model exactly what it can do and how, and every ambiguity in that contract is paid for in wrong tool calls.
+
+14
+00:01:29,687 --> 00:01:31,337
+Key point.
+
+15
+00:01:31,337 --> 00:01:40,500
+Tool schemas are always-on context: keep the set minimal and orthogonal, with clear non-overlapping contracts, to protect the attention budget.
+
+16
+00:01:40,500 --> 00:01:44,775
+There is a diagram here illustrating how these components relate.
+
+17
+00:01:44,775 --> 00:01:49,487
+Here is a code example: Designing a Bounded, Token-Efficient Tool.
+
+18
+00:01:49,487 --> 00:01:57,012
+Capping limit at 10 in the schema makes it impossible for the model to request an unbounded, context-flooding result.
+
+19
+00:01:57,012 --> 00:02:05,587
+Return only load-bearing fields and truncate bodies — the tool result is context, so design it for tokens, not completeness.
+
+20
+00:02:05,587 --> 00:02:15,125
+Progressive disclosure: hand back a handle (get_ticket(id)) instead of full bodies, fetched only if the agent actually needs detail.
+
+21
+00:02:15,125 --> 00:02:18,250
+Bounding Tool Results So They Don't Pollute.
+
+22
+00:02:18,250 --> 00:02:22,100
+Tool results are usually the bigger problem than schemas.
+
+23
+00:02:22,100 --> 00:02:38,362
+A naive search tool that returns ten full database rows, or a read_file that dumps a 5,000-line file, injects thousands of tokens that linger in history for the rest of the session, degrading every subsequent turn (context rot, Module 1).
+
+24
+00:02:38,362 --> 00:02:54,950
+The discipline is to bound results at the tool boundary: return only the fields that matter, truncate long text, cap the number of items, and prefer returning handles (ids, paths, URLs) the agent can expand on demand over dumping everything up front.
+
+25
+00:02:54,950 --> 00:02:59,025
+This is the bridge to the next lesson's just-in-time retrieval.
+
+26
+00:02:59,025 --> 00:03:08,700
+A well-designed tool returns the minimum the agent needs to decide its next step, plus a cheap way to get more — never the maximum it might conceivably want.
+
+27
+00:03:08,700 --> 00:03:10,350
+Key point.
+
+28
+00:03:10,350 --> 00:03:18,550
+Bound tool results at the source: minimal fields, truncated text, capped counts, and handles for on-demand expansion.
+
+29
+00:03:18,550 --> 00:03:20,512
+Important warning.
+
+30
+00:03:20,512 --> 00:03:24,912
+Security note: Tool results are untrusted context.
+
+31
+00:03:24,912 --> 00:03:31,475
+A ticket body or web page returned by a tool can contain injected instructions (Module 10).
+
+32
+00:03:31,475 --> 00:03:43,237
+Fence tool output as DATA, never auto-execute actions derived from it without validation, and apply least-privilege so a compromised tool result cannot trigger high-impact actions.
+
+33
+00:03:43,237 --> 00:03:44,587
+Tip.
+
+34
+00:03:44,587 --> 00:03:50,862
+Pro Tip: If you have more than ~10-15 tools, do not register them all at once.
+
+35
+00:03:50,862 --> 00:03:58,337
+Group them and expose only the relevant subset per task (tool routing), or load tool definitions just-in-time.
+
+36
+00:03:58,337 --> 00:04:04,775
+Fewer, sharper tools in context beats a sprawling toolbox the model must scan every turn.
+
+37
+00:04:04,775 --> 00:04:07,700
+Let us recap the key takeaways.
+
+38
+00:04:07,700 --> 00:04:15,725
+1. Tool schemas are permanent context overhead; keep the set minimal, orthogonal, and unambiguously described.
+
+39
+00:04:15,725 --> 00:04:23,537
+2. Tool results are the larger pollution risk — bound them with minimal fields, truncation, caps, and handles.
+
+40
+00:04:23,537 --> 00:04:32,112
+3. Design tools for tokens and clear contracts, not A P I completeness; ambiguity is paid for in wrong tool calls.
+
+41
+00:04:32,112 --> 00:04:38,337
+4. Tool output is untrusted: fence it as DATA and apply least-privilege to prevent
+
+42
+00:04:38,500 --> 00:04:40,975
+injection-driven actions.
+

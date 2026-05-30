@@ -1,0 +1,140 @@
+1
+00:00:00,100 --> 00:00:08,850
+Your retriever returns a 500-token chunk to answer a one-sentence question, and 480 of those tokens are about something else.
+
+2
+00:00:08,800 --> 00:00:20,950
+Compaction (last lesson) trims history; contextual compression trims the retrieved payload — squeezing each chunk down to the sentences that actually bear on the query before they ever reach the window.
+
+3
+00:00:20,950 --> 00:00:26,487
+It is the difference between handing the model the whole book and handing it the highlighted passage.
+
+4
+00:00:26,487 --> 00:00:28,312
+Compress Where?
+
+5
+00:00:28,312 --> 00:00:30,650
+Retrieval-Time versus.
+
+6
+00:00:30,650 --> 00:00:32,400
+History-Time.
+
+7
+00:00:32,400 --> 00:00:35,825
+There are two distinct places to cut tokens.
+
+8
+00:00:35,825 --> 00:00:41,162
+History-time compression (compaction) acts on the accumulated conversation.
+
+9
+00:00:41,162 --> 00:00:48,100
+Retrieval-time compression acts on freshly retrieved documents before assembly, and comes in two flavors.
+
+10
+00:00:48,100 --> 00:00:59,637
+Extractive compression selects a subset of existing sentences — fast, faithful, no new text, no hallucination risk; it simply drops sentences below a relevance bar.
+
+11
+00:00:59,637 --> 00:01:10,725
+Abstractive compression rewrites the chunk into a shorter summary tailored to the query — higher compression ratio but slower and carrying a (small) risk of distorting facts.
+
+12
+00:01:10,725 --> 00:01:25,687
+For retrieval augmented generation (RAG), extractive filtering is the safer default because it preserves exact wording and citations; reserve abstractive summarization for when chunks are so verbose that extraction alone cannot hit the budget.
+
+13
+00:01:25,687 --> 00:01:27,337
+Key point.
+
+14
+00:01:27,337 --> 00:01:37,537
+Compress retrieved chunks before assembly: extractive (select sentences, faithful, fast) by default; abstractive (rewrite) only when needed.
+
+15
+00:01:37,537 --> 00:01:41,962
+Here is a code example: Sentence-Level Extractive Filtering.
+
+16
+00:01:41,962 --> 00:01:50,312
+An absolute min_score gate means an irrelevant chunk can be compressed to almost nothing — saving budget on weak retrievals.
+
+17
+00:01:50,312 --> 00:01:57,475
+Re-sorting into original order keeps the compressed passage readable and preserves any sentence-level logical flow.
+
+18
+00:01:57,475 --> 00:02:05,687
+Extractive = selecting existing sentences, so citations stay exact and there is zero risk of fabricated facts.
+
+19
+00:02:05,687 --> 00:02:08,500
+Contextual Pruning in a Pipeline.
+
+20
+00:02:08,500 --> 00:02:29,150
+Frameworks provide this as a drop-in postprocessor: LangChain's ContextualCompressionRetriever wraps a base retriever with a compressor (an embeddings filter, an large language model (LLM) extractor, or an LLM chain filter); LlamaIndex offers similar node postprocessors (for example, a SentenceEmbeddingOptimizer).
+
+21
+00:02:29,150 --> 00:02:45,425
+The pattern sits in the Assemble stage of the reference architecture (Module 1): retrieve wide, re-rank (Module 3), then compress the survivors so each contributes only its relevant sentences before the budget-aware assembler (next lesson) packs the window.
+
+22
+00:02:45,425 --> 00:03:01,700
+The payoff compounds — compressing ten chunks from 500 to 150 tokens each frees 3,500 tokens you can spend on more diverse evidence or simply save, while raising answer quality by removing distractors that fuel the lost-in-the-middle effect.
+
+23
+00:03:01,700 --> 00:03:03,350
+Key point.
+
+24
+00:03:03,350 --> 00:03:12,025
+Place contextual compression in the Assemble stage, after re-ranking and before budgeting, to cut distractor tokens and lift quality.
+
+25
+00:03:12,025 --> 00:03:13,375
+Tip.
+
+26
+00:03:13,375 --> 00:03:21,687
+Pro Tip: Prefer extractive (embeddings or sentence-filter) compression over LLM-based summarization in the hot path.
+
+27
+00:03:21,687 --> 00:03:32,487
+It is far cheaper, adds negligible latency, cannot hallucinate, and preserves verbatim text for citations — usually capturing most of the savings of abstractive methods.
+
+28
+00:03:32,487 --> 00:03:34,450
+Important warning.
+
+29
+00:03:34,450 --> 00:03:45,850
+Common Mistake: Compressing so hard that the surrounding context a fact depends on gets stripped (for example, keeping 'limit is $500' but dropping 'for standard accounts').
+
+30
+00:03:45,850 --> 00:03:51,750
+Validate compression against your eval set — over-pruning silently changes answers.
+
+31
+00:03:51,750 --> 00:03:54,675
+Let us recap the key takeaways.
+
+32
+00:03:54,675 --> 00:04:01,012
+1. Retrieval-time compression trims each chunk to query-relevant sentences before assembly.
+
+33
+00:04:01,012 --> 00:04:10,362
+2. Extractive filtering selects existing sentences (faithful, fast, citation-safe); abstractive rewriting is denser but riskier.
+
+34
+00:04:10,362 --> 00:04:16,162
+3. Place compression in the Assemble stage, after re-ranking and before budgeting.
+
+35
+00:04:16,162 --> 00:04:24,825
+4. Removing distractor tokens both saves budget and improves quality, but over-pruning can silently drop needed qualifiers.
+

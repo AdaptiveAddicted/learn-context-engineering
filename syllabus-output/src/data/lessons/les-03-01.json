@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-03-01",
+  "title": "Dense + Sparse: BM25, Vectors, and Reciprocal Rank Fusion",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Pure vector search has a famous blind spot: ask it for error code 'TX-4096' or the part number 'A1B-22Z' and it may return semantically 'related' documents while missing the exact string a human would grep for in a second. Embeddings understand meaning but smear over rare tokens. Keyword search is the opposite — literal to a fault. Hybrid retrieval refuses to choose, running both and fusing the results, and it is the single most reliable upgrade you can make to a RAG system."
+      },
+      {
+        "type": "concept",
+        "heading": "Why Dense and Sparse Fail Differently",
+        "body": "**Dense (vector) retrieval** maps text to a learned semantic space; it excels at paraphrase and concept matching ('how do I reset my password' finds 'credential recovery procedure') but underweights exact, rare, or out-of-vocabulary tokens like identifiers, codes, names, and acronyms. **Sparse (lexical) retrieval**, classically **BM25**, scores documents by term-frequency and inverse-document-frequency; it nails exact keywords and rare terms but is blind to synonyms and meaning ('car' will not match 'automobile'). Their failure modes are *complementary*: where dense is weak, sparse is strong, and vice versa. That complementarity is precisely why fusing them beats either alone, especially on the keyword-heavy queries common in technical, legal, and enterprise corpora.",
+        "keyPoint": "Dense matches meaning but misses exact rare tokens; sparse (BM25) matches exact tokens but misses meaning — their weaknesses are complementary.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    Q[Query] --> D[Dense retriever\\nvector ANN]\n    Q --> S[Sparse retriever\\nBM25]\n    D -->|ranked list A| F[Reciprocal Rank Fusion]\n    S -->|ranked list B| F\n    F --> M[Merged, deduped ranking]\n    M --> RR[(to re-ranker / assembler)]\n    style F fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "concept",
+        "heading": "Reciprocal Rank Fusion: Combining Without Calibration",
+        "body": "How do you merge a BM25 list (scores in the tens) with a cosine list (scores in 0-1)? You cannot just add the scores — they live on incompatible scales. **Reciprocal Rank Fusion (RRF)** sidesteps the calibration problem entirely by ignoring scores and using only *rank position*. Each document gets a fused score of the sum over all lists of 1 / (k + rank), where rank is its position in that list and k is a small constant (commonly 60) that dampens the influence of very top ranks. A document ranked #1 by BM25 and #3 by vectors scores well; a document only one engine found still contributes. RRF is parameter-light, robust, and the de facto default — it is what Azure AI Search and Elasticsearch use under the hood for hybrid queries.",
+        "keyPoint": "RRF fuses ranked lists by position (sum of 1/(k+rank)), avoiding the impossible task of calibrating incompatible score scales."
+      },
+      {
+        "type": "code-example",
+        "heading": "Implementing RRF Over BM25 and Vector Results",
+        "language": "python",
+        "code": "from rank_bm25 import BM25Okapi\nimport numpy as np\n\ncorpus = [\n    \"Reset your password from Settings > Security.\",\n    \"Error TX-4096 indicates a transaction timeout; retry after 30s.\",\n    \"Credential recovery requires email verification.\",\n]\ntokenized = [doc.lower().split() for doc in corpus]\nbm25 = BM25Okapi(tokenized)\n\ndef sparse_rank(query: str, top_k: int = 3) -> list[int]:\n    scores = bm25.get_scores(query.lower().split())\n    return list(np.argsort(scores)[::-1][:top_k])  # doc indices, best first\n\ndef dense_rank(query: str, top_k: int = 3) -> list[int]:\n    qv = embed(query, 1536)                          # from Module 2\n    sims = [float(qv @ embed(doc, 1536)) for doc in corpus]\n    return list(np.argsort(sims)[::-1][:top_k])\n\ndef rrf(ranked_lists: list[list[int]], k: int = 60) -> list[tuple[int, float]]:\n    scores: dict[int, float] = {}\n    for lst in ranked_lists:\n        for rank, doc_id in enumerate(lst):\n            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)\n    return sorted(scores.items(), key=lambda x: x[1], reverse=True)\n\nquery = \"What does error TX-4096 mean?\"\nfused = rrf([sparse_rank(query), dense_rank(query)])\nfor doc_id, score in fused:\n    print(round(score, 5), corpus[doc_id])\n# 0.03252 Error TX-4096 indicates a transaction timeout; retry after 30s.\n# 0.01639 Credential recovery requires email verification.",
+        "annotations": [
+          { "line": 13, "note": "BM25 returns the exact-match doc for 'TX-4096' that a pure vector search could rank lower." },
+          { "line": 23, "note": "RRF uses only the rank index, never the raw score — that is what makes fusing BM25 and cosine safe." },
+          { "line": 24, "note": "k=60 is the standard dampening constant; smaller k rewards top ranks more aggressively." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: You rarely implement RRF by hand in production — Azure AI Search hybrid queries, Elasticsearch, Qdrant, and Weaviate fuse for you. Implement it once by hand (as above) so you understand the knob, then let the engine do it at scale."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Skipping sparse retrieval because 'embeddings are smarter.' On corpora full of SKUs, error codes, function names, or legal citations, dropping BM25 quietly tanks recall on exactly the high-stakes exact-match queries. Hybrid is the safe default, not the fancy option."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Dense retrieval misses exact rare tokens; sparse BM25 misses meaning — fusing them covers both failure modes.",
+          "Reciprocal Rank Fusion merges ranked lists by position (1/(k+rank)), avoiding incompatible score-scale calibration.",
+          "RRF with k≈60 is the industry default and powers hybrid search in major engines.",
+          "Hybrid retrieval is the highest-reliability upgrade for keyword-heavy enterprise, technical, and legal corpora."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "24 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["dense retrieval", "sparse retrieval", "BM25", "hybrid search", "Reciprocal Rank Fusion"],
+    "nextLesson": "les-03-02"
+  }
+}

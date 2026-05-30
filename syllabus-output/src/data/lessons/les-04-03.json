@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-04-03",
+  "title": "Microsoft GraphRAG: Global, Local, and DRIFT Search",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Microsoft GraphRAG packages everything from the last lesson — extraction, Leiden communities, summaries — into an indexing pipeline, then exposes four distinct *query modes* over the result. The genius is that no single mode is best; each is engineered for a different shape of question. Knowing which mode to fire is the difference between a crisp global synthesis and an expensive map-reduce over your whole corpus to answer a question one chunk could have served."
+      },
+      {
+        "type": "concept",
+        "heading": "Four Query Modes, Four Question Shapes",
+        "body": "**Global search** answers whole-corpus, aggregative questions ('what are the major themes?'). It map-reduces over community summaries: each community produces a partial answer, then a reduce step combines them. It is powerful but token-heavy. **Local search** answers entity-centric questions ('what do we know about Vendor-X?'). It anchors on the relevant entities, then gathers their neighbors, relationships, covariates, and the source text chunks — fast and focused. **DRIFT search** (Dynamic Reasoning and Inference with Flexible Traversal) blends the two: it starts with community context for breadth, then drills down through local follow-ups, making it strong for complex questions that need both global framing and specific detail. **Basic search** is plain vector RAG over text units, included for local-fact questions where the graph adds nothing. Selecting the mode is the engineer's job.",
+        "keyPoint": "Global = whole-corpus themes via community map-reduce; Local = entity-centric detail; DRIFT = blended breadth-then-depth; Basic = plain vector RAG.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TD\n    Q[Question] --> R{Question shape?}\n    R -->|Aggregative / thematic\\n'top themes?'| G[GLOBAL\\nmap-reduce over community summaries]\n    R -->|Entity-centric\\n'tell me about X'| L[LOCAL\\nentity + neighbors + source chunks]\n    R -->|Complex, needs both\\nbreadth + detail| D[DRIFT\\ncommunity start → local drill-down]\n    R -->|Simple local fact| B[BASIC\\nvector RAG over text units]\n    style G fill:#1e3a5f,color:#fff\n    style L fill:#0d5c3f,color:#fff\n    style D fill:#5c3a1e,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Indexing and Querying with Microsoft GraphRAG",
+        "language": "python",
+        "code": "# 1) Install and initialize a workspace (shell):\n#    pip install graphrag\n#    graphrag init --root ./ragtest\n#    # put .txt files in ./ragtest/input, set your LLM keys in settings.yaml\n#    graphrag index --root ./ragtest   # runs extraction + Leiden + summaries\n\n# 2) Query programmatically across modes:\nimport pandas as pd\nfrom graphrag.config.load_config import load_config\nfrom graphrag.api import global_search, local_search\n\nconfig = load_config(\"./ragtest\")\noutput = \"./ragtest/output\"\n\nentities      = pd.read_parquet(f\"{output}/entities.parquet\")\ncommunities   = pd.read_parquet(f\"{output}/communities.parquet\")\nreports       = pd.read_parquet(f\"{output}/community_reports.parquet\")\n\n# GLOBAL: aggregative question → map-reduce over community reports\nglobal_answer, _ = await global_search(\n    config=config, entities=entities, communities=communities,\n    community_reports=reports, community_level=2, dynamic_community_selection=False,\n    response_type=\"multiple paragraphs\",\n    query=\"What are the recurring root causes across all outages?\",\n)\nprint(\"GLOBAL:\", global_answer[:200])\n\n# LOCAL: entity-centric question → entity neighborhood + source text\nrelationships = pd.read_parquet(f\"{output}/relationships.parquet\")\ntext_units    = pd.read_parquet(f\"{output}/text_units.parquet\")\nlocal_answer, _ = await local_search(\n    config=config, entities=entities, communities=communities,\n    community_reports=reports, text_units=text_units, relationships=relationships,\n    covariates=None, community_level=2, response_type=\"single paragraph\",\n    query=\"What is Vendor-X responsible for and who owns the relationship?\",\n)\nprint(\"LOCAL:\", local_answer[:200])",
+        "annotations": [
+          { "line": 5, "note": "The index step is the heavy, one-time cost: LLM extraction over every chunk plus Leiden clustering and report generation." },
+          { "line": 21, "note": "Global search reads community_reports, not raw chunks — that is why it can answer whole-corpus questions." },
+          { "line": 22, "note": "community_level selects the hierarchy zoom: lower = broader/fewer communities, higher = finer/more detailed." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Choosing the Mode (and Its Cost)",
+        "body": "Mode selection is a cost-quality decision. **Global** can fan out across dozens of community reports, so it is the most expensive — reserve it for genuinely aggregative questions and tune `community_level` to control breadth. **Local** is cheap and precise; make it your default for 'tell me about this entity' questions. **DRIFT** sits in between and is the best general-purpose choice when you do not know the question shape in advance, because it self-adjusts from broad to specific. **Basic** is your fallback when the graph adds nothing. In production you typically put a lightweight **router** in front (an LLM or classifier) that reads the query and dispatches to the right mode — a pattern you will generalize in Module 5's agentic retrieval and wire into the capstone.",
+        "keyPoint": "Route by question shape: Local by default, Global only for aggregation, DRIFT when shape is unknown, Basic when the graph adds nothing."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Start every GraphRAG project with Local and DRIFT search and a small eval set. Only enable Global once you confirm users actually ask aggregative questions — its map-reduce cost per query is an order of magnitude above Local."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Indexing cost reality**: GraphRAG indexing runs an LLM over your entire corpus and can be costly and slow on large datasets. Prototype on a representative sample, estimate cost before a full run, and use incremental indexing for updates rather than re-indexing from scratch."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "GraphRAG offers four query modes matched to question shapes: Global, Local, DRIFT, and Basic.",
+          "Global map-reduces over community reports for aggregative questions; Local gathers an entity's neighborhood for detail.",
+          "DRIFT blends breadth-then-depth and is the best default when the question shape is unknown.",
+          "Route queries to the cheapest sufficient mode and budget carefully — indexing and Global search are the cost centers."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "32 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["Microsoft GraphRAG", "global search", "local search", "DRIFT search", "basic search", "query mode routing"],
+    "nextLesson": "les-04-04"
+  }
+}

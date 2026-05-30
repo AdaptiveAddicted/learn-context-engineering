@@ -1,0 +1,60 @@
+{
+  "moduleId": "mod-01",
+  "quizTitle": "Check: Context as a Managed Resource",
+  "questions": [
+    {
+      "id": "q-01-01",
+      "type": "multiple-choice",
+      "difficulty": "easy",
+      "question": "An engineer moves an app from a single hand-tuned prompt to a 40-turn tool-using agent, and answer quality collapses under tens of thousands of tokens of tool output and stale history. Which statement best captures why context engineering, not better prompt wording, is the right lens?",
+      "options": [
+        { "id": "a", "text": "Context engineering governs the entire evolving state the model conditions on each turn — system prompt, tool schemas, tool results, retrieval, history, and memory — while prompt engineering optimizes a single string.", "correct": true },
+        { "id": "b", "text": "Prompt engineering and context engineering are the same discipline; only the model size changed.", "correct": false },
+        { "id": "c", "text": "The agent simply needs a larger context window so all 40 turns fit at once.", "correct": false },
+        { "id": "d", "text": "Tool results are output, not context, so they cannot affect the next inference.", "correct": false }
+      ],
+      "explanation": "Correct: prompt engineering optimizes one string, while context engineering manages the full, evolving state (the six components: system prompt, tools, MCP resources, retrieved data, history including tool results, and memory). (b) is wrong because the disciplines differ in scope, not model size. (c) is the exact mistake the lesson warns against — a bigger window dilutes attention rather than fixing rot. (d) is wrong because every prior tool result accumulates in history and competes for attention on every subsequent turn.",
+      "relatedLesson": "les-01-01"
+    },
+    {
+      "id": "q-01-02",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Given context rot and the lost-in-the-middle effect, where should you place the user's actual question and the single most relevant retrieved chunk inside a long context window?",
+      "options": [
+        { "id": "a", "text": "At the start and end of the context, exploiting the primacy/recency bias.", "correct": true },
+        { "id": "b", "text": "In the exact middle, where attention is most concentrated.", "correct": false },
+        { "id": "c", "text": "Spread evenly throughout; token position has no measurable effect on attention.", "correct": false },
+        { "id": "d", "text": "Only at the very end, because models ignore everything before the final token.", "correct": false }
+      ],
+      "explanation": "Correct: models attend most to the start and end, so the question and best evidence belong at the edges. (b) inverts the finding — the middle is the neglected region. (c) contradicts the measured lost-in-the-middle and needle-in-a-haystack results. (d) overstates recency; primacy matters too, and burying a must-use instruction anywhere in the middle is the real hazard.",
+      "relatedLesson": "les-01-02"
+    },
+    {
+      "id": "q-01-03",
+      "type": "true-false",
+      "difficulty": "medium",
+      "question": "True or False: Because modern models advertise million-token windows, adding more relevant context to the window reliably increases task accuracy.",
+      "options": [
+        { "id": "true", "text": "True", "correct": false },
+        { "id": "false", "text": "False", "correct": true }
+      ],
+      "explanation": "False. Self-attention is roughly n-squared and softmax-normalized, so each added token dilutes the fixed pool of attention rather than adding capacity. Empirically, multi-fact reasoning degrades before simple retrieval, and the middle of long context is neglected. The window is a container in the API docs but a budget in reality — optimize for relevance-per-token, not completeness. Picking True is exactly the 'stuff everything in' mistake that raises cost and lowers accuracy.",
+      "relatedLesson": "les-01-02"
+    },
+    {
+      "id": "q-01-04",
+      "type": "multiple-choice",
+      "difficulty": "hard",
+      "question": "In the six-stage reference pipeline (Ingest, Index, Retrieve, Assemble, Generate, Observe), which stage most distinguishes context engineering from a plain 'concatenate the top-k' RAG demo, and why?",
+      "options": [
+        { "id": "a", "text": "Assemble — it re-ranks, compresses, budgets, and orders what actually enters the window, which is where a disciplined system beats a mediocre 'concatenate top-10' step.", "correct": true },
+        { "id": "b", "text": "Retrieve — choosing the vector database is the core differentiator of context engineering.", "correct": false },
+        { "id": "c", "text": "Index — chunk size is the only parameter that meaningfully affects quality.", "correct": false },
+        { "id": "d", "text": "Generate — a larger model removes the need for the other stages.", "correct": false }
+      ],
+      "explanation": "Correct: Retrieve answers 'what could go in the window'; Assemble answers 'what will go in, in what order, at what token cost' — re-ranking, compression, budgeting, and lost-in-the-middle ordering all live here, and the capstone framework is essentially a pluggable Assemble layer. (b) and (c) are real but narrower concerns. (d) is the anti-pattern: a bigger model still rots on poorly assembled context.",
+      "relatedLesson": "les-01-04"
+    }
+  ]
+}

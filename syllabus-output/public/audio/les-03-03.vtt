@@ -1,0 +1,140 @@
+1
+00:00:00,100 --> 00:00:11,387
+Everything you just built by hand — hybrid fusion, cross-encoder re-ranking, even answer extraction — Azure AI Search offers as configured features rather than code you maintain.
+
+2
+00:00:11,337 --> 00:00:19,962
+For enterprise teams that value managed reliability over low-level control, this is the fast path to a high-precision retrieval layer.
+
+3
+00:00:19,962 --> 00:00:31,262
+In this lesson you wire up a single hybrid query that does dense + sparse fusion and semantic re-ranking, then harvest semantic captions and answers to assemble higher-signal context.
+
+4
+00:00:31,262 --> 00:00:33,700
+Three Layers in One Query.
+
+5
+00:00:33,700 --> 00:00:38,625
+An Azure AI Search hybrid query stacks three retrieval techniques.
+
+6
+00:00:38,625 --> 00:00:44,762
+Layer 1 — vector search runs HNSW ANN over your embedding field.
+
+7
+00:00:44,762 --> 00:00:56,150
+Layer 2 — keyword (BM25) search runs the inverted index over the same documents, and the service fuses the two lists with Reciprocal Rank Fusion automatically.
+
+8
+00:00:56,150 --> 00:01:18,350
+Layer 3 — the semantic ranker then re-scores the fused top results with a Microsoft-trained cross-encoder-style model, producing a re-ordered list plus two bonus artifacts: semantic captions (the most relevant extracted snippet per document, optionally highlighted) and semantic answers (a directly extracted span that may answer the query outright).
+
+9
+00:01:18,350 --> 00:01:27,587
+You configured RRF and a reranker in earlier lessons; here the same architecture is one method call with query_type='semantic'.
+
+10
+00:01:27,587 --> 00:01:29,237
+Key point.
+
+11
+00:01:29,237 --> 00:01:40,487
+One Azure AI Search hybrid query = vector + BM25 fused by RRF, then re-ranked by a semantic ranker that also returns captions and answers.
+
+12
+00:01:40,487 --> 00:01:45,937
+Here is a code example: Hybrid + Semantic Query with Captions and Answers.
+
+13
+00:01:45,937 --> 00:01:54,800
+Passing both search_text and vector_queries triggers hybrid retrieval; the service fuses them with RRF before re-ranking.
+
+14
+00:01:54,800 --> 00:02:06,637
+query_type=SEMANTIC activates the cross-encoder-style re-ranker; @search.reranker_score (0-4) replaces the raw fusion score for ordering.
+
+15
+00:02:06,637 --> 00:02:14,425
+The OData filter scopes results to a tenant — essential for multi-tenant and access-controlled retrieval (Module 10).
+
+16
+00:02:14,425 --> 00:02:18,450
+Turning Captions and Answers into Higher-Signal Context.
+
+17
+00:02:18,450 --> 00:02:23,537
+The semantic ranker's captions and answers are a gift to context assembly.
+
+18
+00:02:23,537 --> 00:02:39,775
+A semantic answer is an extracted span the ranker believes directly answers the query; when its confidence is high, you can feature it at the very top of the context (recall the primacy effect from Module 1) or even short-circuit to it for simple factoid questions.
+
+19
+00:02:39,775 --> 00:02:52,000
+Semantic captions are the single most relevant passage within each document — so instead of stuffing the whole chunk into the window, you can assemble the caption and keep the full text available only on demand.
+
+20
+00:02:52,000 --> 00:03:01,037
+This is compression-for-free: you let the managed ranker tell you which sentences matter, then send only those, spending your token budget on signal.
+
+21
+00:03:01,037 --> 00:03:11,712
+Use the reranker_score (0-4 scale) as a quality gate: drop documents below a threshold rather than always taking a fixed top-k. Key point.
+
+22
+00:03:11,712 --> 00:03:18,950
+Feature high-confidence semantic answers first and assemble captions instead of full chunks to spend tokens on signal.
+
+23
+00:03:18,950 --> 00:03:20,300
+Tip.
+
+24
+00:03:20,300 --> 00:03:25,725
+Pro Tip: Gate on the absolute reranker_score, not just rank.
+
+25
+00:03:25,725 --> 00:03:35,350
+If the best document scores 1.2 out of 4, your corpus probably lacks the answer — returning 'I don't know' beats confidently citing a weak match.
+
+26
+00:03:35,350 --> 00:03:39,737
+This single threshold prevents a large class of hallucinations.
+
+27
+00:03:39,737 --> 00:03:41,175
+Note.
+
+28
+00:03:41,175 --> 00:03:48,050
+Note: The semantic ranker is a managed model you cannot fine-tune, which is the trade-off for zero ops.
+
+29
+00:03:48,050 --> 00:03:58,625
+If you need full control over the re-ranking model or must run on-prem, the open source software (OSS) cross-encoder path from the previous lesson is your alternative.
+
+30
+00:03:58,625 --> 00:04:01,550
+Let us recap the key takeaways.
+
+31
+00:04:01,550 --> 00:04:12,025
+1. One Azure AI Search hybrid+semantic query does vector + BM25 + RRF fusion + cross-encoder re-ranking in a single call.
+
+32
+00:04:12,025 --> 00:04:19,812
+2. Semantic answers and captions are extracted high-signal spans you can feature first or assemble in place of full chunks.
+
+33
+00:04:19,812 --> 00:04:28,400
+3. Use the 0-4 reranker_score as an absolute quality gate to suppress weak matches and reduce hallucination.
+
+34
+00:04:28,400 --> 00:04:31,175
+4. The trade-off versus.
+
+35
+00:04:31,175 --> 00:04:37,825
+OSS is control: a managed, non-tunable ranker in exchange for no operational burden.
+

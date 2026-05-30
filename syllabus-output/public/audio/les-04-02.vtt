@@ -1,0 +1,148 @@
+1
+00:00:00,100 --> 00:00:07,250
+A knowledge graph is not handed to you — you manufacture it from unstructured text, one extraction at a time.
+
+2
+00:00:07,200 --> 00:00:22,425
+The pipeline is conceptually simple and operationally subtle: read each chunk, pull out the entities and the relationships between them, normalize so 'Acme Corp' and 'ACME' become one node, then cluster the result into communities and summarize each.
+
+3
+00:00:22,425 --> 00:00:34,237
+This lesson builds that pipeline and confronts the messy realities — entity resolution, schema drift, and extraction cost — that decide whether your graph is a knowledge base or a hairball.
+
+4
+00:00:34,237 --> 00:00:36,562
+The Extraction Pipeline.
+
+5
+00:00:36,562 --> 00:00:39,612
+Graph construction has four stages.
+
+6
+00:00:39,612 --> 00:00:51,737
+1) Entity extraction: prompt an large language model (LLM) to identify typed entities in each chunk (PERSON, ORG, SYSTEM, POLICY) with a short description.
+
+7
+00:00:51,737 --> 00:01:02,387
+2) Relationship extraction: identify directed, labeled relationships between those entities ('Acme depends-on Vendor-X'), each with a strength and a source reference.
+
+8
+00:01:02,387 --> 00:01:13,375
+3) Entity resolution (the hard part): merge duplicates that refer to the same real-world thing despite different surface forms, so the graph has one canonical node per entity.
+
+9
+00:01:13,375 --> 00:01:24,900
+4) Community detection + summarization: run a clustering algorithm to find densely connected groups, then generate a natural-language summary per community for global queries.
+
+10
+00:01:24,900 --> 00:01:35,412
+The output is a property graph plus a hierarchy of community summaries — exactly what GraphRAG queries (lesson 04-03) consume.
+
+11
+00:01:35,412 --> 00:01:37,062
+Key point.
+
+12
+00:01:37,062 --> 00:01:46,162
+Build a graph in four stages: extract entities, extract relationships, resolve duplicates, then detect and summarize communities.
+
+13
+00:01:46,162 --> 00:01:50,437
+There is a diagram here illustrating how these components relate.
+
+14
+00:01:50,437 --> 00:01:55,537
+Here is a code example: Structured Entity & Relationship Extraction.
+
+15
+00:01:55,537 --> 00:02:02,962
+A relationship strength lets later ranking and pruning weight strong, well-evidenced edges over incidental mentions.
+
+16
+00:02:02,962 --> 00:02:11,625
+with_structured_output forces schema-valid JSON, eliminating brittle regex parsing of free-text extractions.
+
+17
+00:02:11,625 --> 00:02:19,637
+Asking for 'canonical names' nudges the model toward consistent surface forms, easing the entity-resolution step that follows.
+
+18
+00:02:19,637 --> 00:02:23,175
+Leiden Communities and Hierarchical Summaries.
+
+19
+00:02:23,175 --> 00:02:35,925
+Once entities and relationships form a graph, community detection finds clusters of densely interconnected nodes — natural 'topics' that emerge from the relationship structure rather than from text similarity.
+
+20
+00:02:35,925 --> 00:02:45,700
+The Leiden algorithm is the modern standard (an improvement over Louvain that guarantees well-connected communities) and is what Microsoft GraphRAG uses.
+
+21
+00:02:45,700 --> 00:02:54,862
+Crucially, Leiden produces a hierarchy: fine-grained communities nest inside broader ones, giving you summaries at multiple zoom levels.
+
+22
+00:02:54,862 --> 00:03:03,112
+You then ask an LLM to summarize each community from its member entities and relationships, producing 'community reports.
+
+23
+00:03:03,112 --> 00:03:16,275
+For a global query ('top themes?'), GraphRAG map-reduces over these community summaries instead of raw chunks — that is the architectural trick that lets it answer whole-corpus questions the top-k retriever cannot.
+
+24
+00:03:16,275 --> 00:03:17,925
+Key point.
+
+25
+00:03:17,925 --> 00:03:27,100
+Leiden detects hierarchical communities from graph structure; their LLM summaries are what GraphRAG map-reduces to answer global queries.
+
+26
+00:03:27,100 --> 00:03:29,062
+Important warning.
+
+27
+00:03:29,062 --> 00:03:39,512
+The entity-resolution trap: 'Acme Corp', 'ACME', and 'Acme Corporation' becoming three nodes silently fractures your graph and breaks multi-hop traversal.
+
+28
+00:03:39,512 --> 00:03:50,062
+Invest in resolution — embedding-similarity clustering of entity names plus LLM adjudication — or your graph quality collapses no matter how good extraction was.
+
+29
+00:03:50,062 --> 00:03:51,412
+Tip.
+
+30
+00:03:51,412 --> 00:03:59,650
+Pro Tip: Extraction is the most expensive part of GraphRAG (one or more LLM calls per chunk over the whole corpus).
+
+31
+00:03:59,650 --> 00:04:09,062
+Use a cheaper model for extraction, cache aggressively, and only re-extract changed documents incrementally rather than rebuilding the entire graph.
+
+32
+00:04:09,062 --> 00:04:11,987
+Let us recap the key takeaways.
+
+33
+00:04:11,987 --> 00:04:22,275
+1. Knowledge graphs are manufactured from text in four stages: entity extraction, relationship extraction, resolution, and community summarization.
+
+34
+00:04:22,275 --> 00:04:28,012
+2. Use structured outputs to make LLM extraction schema-valid and parseable.
+
+35
+00:04:28,012 --> 00:04:35,337
+3. Leiden community detection produces hierarchical topic clusters whose LLM summaries power global
+
+36
+00:04:35,500 --> 00:04:37,062
+queries.
+
+37
+00:04:37,012 --> 00:04:45,650
+4. Entity resolution is the make-or-break step, and whole-corpus extraction is the dominant cost — cache and extract incrementally.
+

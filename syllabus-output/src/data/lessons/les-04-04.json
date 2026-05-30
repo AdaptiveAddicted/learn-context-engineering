@@ -1,0 +1,62 @@
+{
+  "lessonId": "les-04-04",
+  "title": "Graph Retrieval with OSS: LangChain, LlamaIndex, and Property Graphs",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Microsoft GraphRAG is opinionated and batch-oriented; sometimes you want a graph you query live, mix freely with vector search, and host on your own infrastructure. The open-source property-graph stack — LlamaIndex's PropertyGraphIndex over Neo4j or Apache AGE — gives you exactly that: a graph you build, traverse, and *fuse with vectors* under one retrieval interface. This lesson builds a hybrid retriever that asks the vector store and the graph the same question and merges their answers, the pattern at the heart of your capstone."
+      },
+      {
+        "type": "concept",
+        "heading": "Property Graphs and Their Backends",
+        "body": "A **property graph** stores nodes and edges that each carry arbitrary key-value properties, and lets you query by graph patterns (Cypher in Neo4j, openCypher/SQL in Apache AGE on Postgres). LlamaIndex's **PropertyGraphIndex** sits on top: it extracts a graph from your documents (using LLM or schema-guided extractors), stores it in the backend, and exposes *retrievers* that combine graph traversal with vector lookup. The backend choice mirrors lesson 02-04's theme: **Neo4j** is a purpose-built graph database with mature Cypher and tooling; **Apache AGE** turns the Postgres you may already run into a graph store, keeping one system of record alongside pgvector. Either way, the LlamaIndex abstraction means your application code barely changes if you swap them.",
+        "keyPoint": "PropertyGraphIndex extracts and stores a property graph (Neo4j or Apache AGE) and exposes retrievers that fuse graph traversal with vector search."
+      },
+      {
+        "type": "code-example",
+        "heading": "Hybrid Vector + Graph Retrieval in LlamaIndex",
+        "language": "python",
+        "code": "from llama_index.core import PropertyGraphIndex, Document\nfrom llama_index.core.indices.property_graph import (\n    SchemaLLMPathExtractor, VectorContextRetriever, LLMSynonymRetriever,\n)\nfrom llama_index.graph_stores.neo4j import Neo4jPropertyGraphStore\nfrom llama_index.embeddings.azure_openai import AzureOpenAIEmbedding\nfrom llama_index.llms.azure_openai import AzureOpenAI\n\ngraph_store = Neo4jPropertyGraphStore(\n    username=\"neo4j\", password=\"password\", url=\"bolt://localhost:7687\",\n)\nllm = AzureOpenAI(engine=\"gpt-4o\", temperature=0)\nembed = AzureOpenAIEmbedding(deployment_name=\"text-embedding-3-large\")\n\ndocs = [Document(text=open(\"incidents.md\", encoding=\"utf-8\").read())]\n\nindex = PropertyGraphIndex.from_documents(\n    docs,\n    property_graph_store=graph_store,\n    kg_extractors=[SchemaLLMPathExtractor(llm=llm)],  # LLM builds the graph\n    embed_model=embed,\n    show_progress=True,\n)\n\n# Fuse two retrievers under one interface:\n#  - VectorContextRetriever: semantic node lookup (the 'dense' path)\n#  - LLMSynonymRetriever: expands query terms to traverse named entities\nretriever = index.as_retriever(\n    sub_retrievers=[\n        VectorContextRetriever(index.property_graph_store, embed_model=embed,\n                               similarity_top_k=6),\n        LLMSynonymRetriever(index.property_graph_store, llm=llm),\n    ],\n)\nnodes = retriever.retrieve(\"Which vendors are linked to the March outage?\")\nfor n in nodes:\n    print(round(n.score or 0, 3), n.text[:60])\n# Graph traversal surfaces Vendor-X via the 'caused/depends-on' edges that\n# pure vector search over chunks would have missed.",
+        "annotations": [
+          { "line": 19, "note": "SchemaLLMPathExtractor builds the property graph at index time; swap in a schema to constrain entity/relation types for cleaner graphs." },
+          { "line": 28, "note": "VectorContextRetriever is the dense path; LLMSynonymRetriever expands terms to walk named-entity edges — graph + vector under one retriever." },
+          { "line": 9, "note": "Swap Neo4jPropertyGraphStore for an Apache AGE store to keep graph + pgvector in one Postgres instance — same downstream code." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Fusing Graph and Vector into One Context Assembler",
+        "body": "The strategic payoff is a *single* context assembler that draws from both worlds. Vector retrieval returns locally relevant chunks; graph traversal returns connected entities and the relationships linking them; you then merge, dedupe, and re-rank (Module 3) before assembling the window. Two practical patterns: **graph-augmented** — run vector retrieval first, then expand each hit to its graph neighbors to add relational context; and **vector-augmented graph** — traverse the graph first to find the relevant subgraph, then pull the source chunks for those nodes to ground the answer. Both feed the same budget-aware assembler (Module 6). This is the unifying move of the course: retrieval mode becomes a pluggable detail behind one interface, which is precisely how you will architect the capstone in Module 11.",
+        "keyPoint": "Merge vector hits and graph traversals into one re-ranked, budget-aware assembler — retrieval mode becomes a pluggable detail."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Constrain extraction with an explicit schema (allowed entity types and relation labels) when your domain is known. A schema-guided graph is far cleaner than open-ended extraction, dramatically easing the entity-resolution and traversal-quality problems from lesson 04-02."
+      },
+      {
+        "type": "callout",
+        "style": "note",
+        "body": "📎 **Note**: OSS property graphs give you live, incremental, self-hosted control that batch GraphRAG does not — at the cost of building the community-summarization and global-query machinery yourself. Choose Microsoft GraphRAG for turnkey global search; choose the OSS stack for live hybrid retrieval and full control."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "LlamaIndex PropertyGraphIndex builds and queries a property graph over Neo4j or Apache AGE behind one interface.",
+          "Apache AGE keeps graph and pgvector in one Postgres; Neo4j is a purpose-built graph DB — same downstream code.",
+          "Fuse vector retrieval and graph traversal into a single re-ranked, budget-aware assembler.",
+          "Schema-guided extraction yields cleaner graphs; OSS stacks trade turnkey global search for live, self-hosted control."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "33 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["property graph", "PropertyGraphIndex", "Neo4j", "Apache AGE", "hybrid graph+vector retrieval", "schema-guided extraction"],
+    "nextLesson": "les-05-01"
+  }
+}

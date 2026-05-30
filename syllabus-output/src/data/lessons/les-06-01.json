@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-06-01",
+  "title": "Compaction: Summarize-and-Reinitialize",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "A long-horizon agent is a goldfish with a growing tank: every turn adds water until the original goal is a speck in a murky 150,000-token pool. Compaction is the moment you scoop the agent out, distill what it has learned and decided into a clean paragraph, and drop it back into fresh water carrying only that distillate. Done well, the agent runs for hours without losing the thread. Done poorly, it forgets the one decision that mattered."
+      },
+      {
+        "type": "concept",
+        "heading": "What Compaction Is",
+        "body": "**Compaction** (a.k.a. summarize-and-reinitialize) replaces a long, accumulated message history with a compact summary, then continues the conversation from that summary as if it were the new starting state. It is triggered when the context approaches a threshold (say 70-80% of the window) or after a logical milestone. The art is in *what survives*: durable **decisions** ('chose Postgres over Mongo because of ACID needs'), **established facts**, **open tasks**, and **user constraints** must be preserved; while stale tool output, superseded intermediate reasoning, and resolved sub-problems should be discarded. Compaction is the agentic analogue of taking clean meeting minutes — you keep the conclusions and action items, not the verbatim transcript.",
+        "keyPoint": "Compaction distills accumulated history into a summary that preserves decisions, facts, tasks, and constraints while discarding stale detail.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    H[Long history\\n~150k tokens\\ndecisions + noise] --> T{Near token\\nthreshold?}\n    T -->|yes| SUM[Compaction prompt\\nextract decisions/facts/tasks]\n    SUM --> NEW[Fresh context\\nsystem + summary + recent turns]\n    NEW --> CONT[Agent continues]\n    T -->|no| CONT\n    style SUM fill:#0d5c3f,color:#fff\n    style H fill:#5c1e1e,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "A Recall-First Compaction Routine",
+        "language": "python",
+        "code": "from langchain_openai import AzureChatOpenAI\n\nllm = AzureChatOpenAI(azure_deployment=\"gpt-4o\", temperature=0)\n\nCOMPACTION_PROMPT = \"\"\"You are compacting an agent's working memory.\nPreserve, in this exact structure, everything needed to continue the task:\n\n## Goal\n## Decisions made (with rationale)\n## Established facts\n## Open tasks / next steps\n## User constraints & preferences\n\nRules:\n- Prioritize RECALL: it is far worse to drop a decision than to be verbose.\n- Drop stale tool output, resolved sub-problems, and superseded reasoning.\n- Keep source ids/handles so detail can be re-fetched if needed.\n\nCONVERSATION TO COMPACT:\n{history}\n\"\"\"\n\ndef compact(messages: list[dict], keep_recent: int = 4) -> list[dict]:\n    # Keep the system prompt and the most recent turns verbatim; summarize the rest.\n    system = messages[0]\n    recent = messages[-keep_recent:]\n    to_summarize = messages[1:-keep_recent]\n    history_text = \"\\n\".join(f\"{m['role']}: {m['content']}\" for m in to_summarize)\n    summary = llm.invoke(COMPACTION_PROMPT.format(history=history_text)).content\n    return [\n        system,\n        {\"role\": \"user\", \"content\": f\"<working_memory>\\n{summary}\\n</working_memory>\"},\n        *recent,   # recent turns stay verbatim to preserve immediate continuity\n    ]\n\ndef maybe_compact(messages, count_tokens, limit=120_000):\n    if count_tokens(messages) > 0.75 * limit:   # trigger at 75% of the window\n        return compact(messages)\n    return messages",
+        "annotations": [
+          { "line": 14, "note": "Recall-first: tune the prompt to over-retain initially. Dropping a decision is the costly failure; trim for precision later." },
+          { "line": 31, "note": "Keeping the last few turns verbatim preserves immediate conversational continuity the summary would make stilted." },
+          { "line": 35, "note": "Trigger compaction on a token threshold (e.g., 75%), not every turn — compaction itself costs an LLM call." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Tuning the Compaction Prompt: Recall First, Then Precision",
+        "body": "Compaction quality lives or dies on the prompt, and the right tuning order is *recall before precision*. First, iterate until the summary never drops a load-bearing item — run it on real agent traces and check that every decision, constraint, and open task survives, even if the summary is bloated. Only once recall is solid do you tighten for precision: trim redundancy, compress verbose rationale, drop genuinely resolved threads. The reason for this order is asymmetric cost: a summary that is 200 tokens too long merely wastes budget, but a summary that silently drops 'the user requires GDPR compliance' can cause a catastrophic wrong action ten turns later. Always preserve **source handles** (ids, paths) so any detail the summary omitted can be re-fetched just-in-time (Module 5) rather than being lost forever.",
+        "keyPoint": "Tune compaction for high recall first (never drop decisions), then for precision; always keep handles so omitted detail is re-fetchable."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Compacting too aggressively or too early, repeatedly re-summarizing already-summarized text. Each pass is lossy; over-compaction erodes detail into vague mush. Trigger on a real threshold and keep recent turns verbatim to anchor continuity."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Version your compaction prompt and evaluate it like a model: assemble a set of real traces with known must-keep items, then measure what fraction survive (a recall metric). This turns 'the agent feels forgetful' into a number you can regression-test (Module 8)."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Compaction summarizes accumulated history and reinitializes the agent from that distillate to fight context rot.",
+          "Preserve decisions, facts, open tasks, and constraints; discard stale tool output and resolved reasoning.",
+          "Tune the compaction prompt for recall first, then precision — dropping a decision is far costlier than being verbose.",
+          "Trigger on a token threshold, keep recent turns verbatim, and retain source handles for just-in-time re-fetching."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "26 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["compaction", "summarize-and-reinitialize", "recall-first tuning", "compaction triggers", "source handles"],
+    "nextLesson": "les-06-02"
+  }
+}

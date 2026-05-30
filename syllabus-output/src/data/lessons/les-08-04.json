@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-08-04",
+  "title": "Cost, Latency, and Token Economics",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Your pipeline scores beautifully on RAGAS — and costs forty cents per query at three seconds of latency, which makes it unshippable at scale. Quality is only half of production; the other half is economics. Every retrieval-depth knob, every re-ranker, every extra agent turn trades accuracy for tokens, dollars, and milliseconds. This lesson teaches you to *model* that trade-off explicitly and to wield caching, routing, and budget caps to hit a target cost/latency SLA without surrendering quality."
+      },
+      {
+        "type": "concept",
+        "heading": "Modeling Cost and Latency",
+        "body": "End-to-end cost and latency are functions of choices you have been making all course. **Token cost** ≈ (prompt tokens × input price) + (completion tokens × output price), and prompt tokens scale with retrieval depth and context size — so retrieving top-20 instead of top-5 directly quadruples the retrieval portion of every prompt. **Latency** is the *sum* of stage latencies on the critical path: query rewrite (an LLM call), retrieval (ANN + maybe BM25), re-ranking (a cross-encoder forward pass per candidate), compression, and the generation call (usually the dominant term, scaling with output length). Agentic loops *multiply* both — each retry is another full round-trip. The discipline is to attribute cost and latency *per stage* (the trace attributes from lesson 08-02 give you exactly this data) so you optimize the term that actually dominates rather than guessing.",
+        "keyPoint": "Cost scales with prompt tokens (retrieval depth × context size); latency is the sum of stage latencies, and agentic loops multiply both — attribute per stage.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    R[Retrieval depth ↑] --> PT[Prompt tokens ↑]\n    CS[Context size ↑] --> PT\n    PT --> COST[$ per query ↑]\n    PT --> LAT[Generation latency ↑]\n    RR[Re-ranker] --> LAT\n    LOOP[Agentic retries] --> COST\n    LOOP --> LAT\n    subgraph Levers[Counter-levers]\n      CACHE[Caching]\n      ROUTE[Model routing]\n      CAP[Budget caps]\n    end\n    CACHE -.cuts.-> COST\n    ROUTE -.cuts.-> COST\n    CAP -.bounds.-> LOOP\n    style COST fill:#5c1e1e,color:#fff\n    style Levers fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Caching, Routing, and Budget Caps",
+        "language": "python",
+        "code": "import hashlib, time\n\n_cache: dict[str, str] = {}\n\ndef cache_key(question: str) -> str:\n    return hashlib.sha256(question.lower().strip().encode()).hexdigest()\n\ndef route_model(question: str) -> str:\n    # Routing: send easy/short queries to a cheap model, hard ones to a strong one.\n    if len(question) < 80 and \"?\" in question:\n        return \"gpt-4o-mini\"      # ~10-20x cheaper for simple lookups\n    return \"gpt-4o\"\n\ndef answer(question: str, max_context_tokens: int = 6000) -> str:\n    key = cache_key(question)\n    if key in _cache:                       # 1) exact-match response cache\n        return _cache[key]\n\n    docs = my_retriever.invoke(question)\n    # 3) Budget cap: never let context exceed the cap, drop weakest chunks first.\n    ctx, used = [], 0\n    for d in docs:                          # already re-ranked (Module 3)\n        t = count_tokens(d.page_content)\n        if used + t > max_context_tokens:\n            break\n        ctx.append(d.page_content); used += t\n\n    model = route_model(question)           # 2) model routing\n    out = call_llm(model, question, ctx)\n    _cache[key] = out\n    return out\n\n# Measured impact on a typical workload:\n#  - Response cache (30% hit rate): -30% cost, -30% p50 latency\n#  - Routing 60% of queries to mini: ~-50% blended token cost\n#  - 6k context cap vs unbounded: stable latency, no window-overflow errors",
+        "annotations": [
+          { "line": 9, "note": "Model routing is often the biggest single lever: most queries are easy and do not need your most expensive model." },
+          { "line": 16, "note": "An exact-match response cache is free money on repetitive workloads; semantic caching (embed the query) catches near-duplicates too." },
+          { "line": 23, "note": "The budget cap (Module 6) doubles as a cost control — bounding context bounds both spend and latency per query." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Hitting a Cost/Latency SLA",
+        "body": "Treat cost and latency as **SLAs** with explicit targets ('p95 latency < 2s, cost < $0.05/query') and engineer toward them with three levers. **Caching** — exact-match for repeated queries, semantic for near-duplicates, and prompt/prefix caching where the provider supports reusing a static system prompt — is the cheapest win when workloads repeat. **Routing** sends each query to the smallest model that can handle it (and the cheapest retrieval path), reserving expensive models for genuinely hard queries; a small classifier or heuristic decides. **Budget caps** bound retrieval depth, context size (Module 6), and agentic retries so worst-case cost and latency are *predictable*, not unbounded. Crucially, validate every cost optimization against your eval set (Module 8.1): routing to a cheaper model is only a win if quality holds. The goal is the efficient frontier — the lowest cost and latency that still clears your quality bar.",
+        "keyPoint": "Hit cost/latency SLAs with caching, model/path routing, and budget caps — and always re-check quality so cheaper does not mean worse."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: Asked to make a RAG system cheaper, do not just say 'use a smaller model.' Lay out the three levers — caching, routing, budget caps — note that retrieval depth drives prompt-token cost, and stress that every cut is validated against the eval set. Cost engineering and quality engineering are one conversation."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Optimizing cost blindly and shipping a quality regression. A cheaper model or shallower retrieval can quietly tank faithfulness or recall. Always pair a cost change with a RAGAS/Foundry eval diff — the cheapest pipeline that fails users is the most expensive of all."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Cost scales with prompt tokens (retrieval depth × context size); latency is the sum of stage latencies; agentic loops multiply both.",
+          "Attribute cost and latency per stage using trace data, then optimize the dominant term.",
+          "Caching, model/path routing, and budget caps are the three levers to hit a cost/latency SLA.",
+          "Validate every cost optimization against the eval set — cheaper is only a win if quality holds."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "24 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["token economics", "cost modeling", "latency budgeting", "response caching", "semantic caching", "model routing", "budget caps", "SLA"],
+    "nextLesson": "les-09-01"
+  }
+}

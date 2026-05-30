@@ -1,0 +1,188 @@
+1
+00:00:00,100 --> 00:00:18,562
+With the interfaces defined, we fill in the two hardest implementations: a retriever that fuses vector, hybrid (keyword+vector), and graph results behind the single Retriever contract, and an assembler that packs the best possible context into a fixed token budget with compaction and pruning hooks.
+
+2
+00:00:18,562 --> 00:00:25,950
+These are the heart of the framework — retrieval determines what the model can know, assembly determines what actually fits.
+
+3
+00:00:25,950 --> 00:00:30,650
+Both must honor their contracts so the rest of the system can rely on them.
+
+4
+00:00:30,650 --> 00:00:33,950
+A Fused Retriever Behind One Interface.
+
+5
+00:00:33,950 --> 00:00:40,900
+The Retriever contract promises 'query in, ranked RetrievalResult out' — and hides enormous machinery.
+
+6
+00:00:40,900 --> 00:00:45,412
+Internally it runs three strategies in parallel and fuses them.
+
+7
+00:00:45,412 --> 00:00:49,762
+Vector search (Module 2) catches semantic matches.
+
+8
+00:00:49,762 --> 00:00:58,687
+Hybrid search (Module 3) adds BM25 keyword matching to catch exact terms, names, and codes that embeddings miss.
+
+9
+00:00:58,687 --> 00:01:06,637
+Graph retrieval (Module 4) traverses entity relationships for multi-hop questions a flat search cannot answer.
+
+10
+00:01:06,637 --> 00:01:22,225
+The fusion step combines their result lists — Reciprocal Rank Fusion is the robust default, merging rankings without needing comparable scores — and then a cross-encoder re-ranker (Module 3) reorders the merged set by true relevance to the query.
+
+11
+00:01:22,225 --> 00:01:31,762
+Crucially, all of this complexity lives behind the interface: callers see only retrieve(query, user_groups) -> RetrievalResult.
+
+12
+00:01:31,762 --> 00:01:48,562
+You can route by query type (use graph only for multi-hop, detected by a router from lesson 09-01) to control cost, and you enforce access control (Module 10.3) by passing user_groups into every underlying search.
+
+13
+00:01:48,562 --> 00:01:52,912
+The contract makes the sophistication invisible and swappable.
+
+14
+00:01:52,912 --> 00:01:54,562
+Key point.
+
+15
+00:01:54,562 --> 00:02:04,462
+One Retriever interface fuses vector + hybrid + graph via Reciprocal Rank Fusion, then re-ranks — all complexity hidden behind the contract.
+
+16
+00:02:04,462 --> 00:02:08,737
+There is a diagram here illustrating how these components relate.
+
+17
+00:02:08,737 --> 00:02:13,487
+Here is a code example: Fused Retriever and Budget-Aware Assembler.
+
+18
+00:02:13,487 --> 00:02:22,537
+The graph branch runs only when the router flags a multi-hop query — fusing all three always would waste latency and cost on simple lookups.
+
+19
+00:02:22,537 --> 00:02:33,550
+RRF fuses rankings by reciprocal rank, robust because it needs no comparable scores across vector/BM25/graph — the standard fusion default.
+
+20
+00:02:33,550 --> 00:02:44,137
+The assembler computes remaining room after fixed parts, then prunes/compacts only the context body — the budget invariant (Module 6) is enforced here.
+
+21
+00:02:44,137 --> 00:02:48,225
+The Budget-Aware Assembler With Compaction and Pruning Hooks.
+
+22
+00:02:48,225 --> 00:02:54,525
+The Assembler is where Module 1's 'attention budget' and Module 6's compression become concrete.
+
+23
+00:02:54,525 --> 00:03:02,050
+Its job: produce an AssembledPrompt that never exceeds the token budget while preserving the highest-signal context.
+
+24
+00:03:02,050 --> 00:03:05,037
+The algorithm is disciplined accounting.
+
+25
+00:03:05,037 --> 00:03:12,987
+First, reserve tokens for the fixed parts (system prompt, the user's question, and required memory from Module 7).
+
+26
+00:03:12,987 --> 00:03:16,437
+Whatever room remains is the context budget.
+
+27
+00:03:16,437 --> 00:03:21,087
+If the retrieved+compressed context fits, use it as-is.
+
+28
+00:03:21,087 --> 00:03:34,775
+If it overflows, invoke the pruning hook (drop the lowest-ranked chunks, since they are already re-ranked worst-last) and the compaction hook (summarize remaining chunks via the Compressor, Module 6) until it fits.
+
+29
+00:03:34,775 --> 00:03:45,312
+These hooks are pluggable strategies — a deployment can prune aggressively for latency, compact heavily for recall, or mix — without changing the assembler's contract.
+
+30
+00:03:45,312 --> 00:03:52,900
+The output's total_tokens field is a checked invariant, so an over-budget prompt is structurally impossible.
+
+31
+00:03:52,900 --> 00:04:04,650
+This is the component that guarantees you never blow the context window, never silently truncate, and always spend your scarce attention budget on the most relevant content the retriever surfaced.
+
+32
+00:04:04,650 --> 00:04:06,300
+Key point.
+
+33
+00:04:06,300 --> 00:04:16,062
+The assembler reserves tokens for fixed parts, then prunes lowest-ranked and compacts remaining context via pluggable hooks until the budget invariant holds.
+
+34
+00:04:16,062 --> 00:04:17,412
+Tip.
+
+35
+00:04:17,412 --> 00:04:22,487
+Pro Tip: Make compaction and pruning hooks, not hard-coded logic.
+
+36
+00:04:22,487 --> 00:04:30,987
+Different workloads want different policies — a legal-search deployment compacts to preserve recall, a low-latency chatbot prunes hard.
+
+37
+00:04:30,987 --> 00:04:35,550
+Pluggable hooks let one assembler serve both without forking the code.
+
+38
+00:04:35,550 --> 00:04:37,512
+Important warning.
+
+39
+00:04:37,512 --> 00:04:39,000
+Common
+
+40
+00:04:39,148 --> 00:04:44,010
+Mistake: Fusing vector + hybrid + graph on every query.
+
+41
+00:04:43,960 --> 00:04:48,473
+Graph traversal and extra searches add real latency and cost.
+
+42
+00:04:48,473 --> 00:05:00,460
+Route by query type (the router from lesson 09-01) so you pay for graph only on the multi-hop questions that actually need it — and validate the router against your evals.
+
+43
+00:05:00,460 --> 00:05:03,385
+Let us recap the key takeaways.
+
+44
+00:05:03,385 --> 00:05:13,748
+1. One Retriever interface fuses vector + hybrid + graph with Reciprocal Rank Fusion, then re-ranks, hiding all complexity behind the contract.
+
+45
+00:05:13,748 --> 00:05:19,985
+2. Route graph retrieval by query type so you pay its cost only on multi-hop questions.
+
+46
+00:05:19,985 --> 00:05:29,010
+3. The budget-aware assembler reserves tokens for fixed parts, then prunes and compacts context to honor the token-budget invariant.
+
+47
+00:05:29,010 --> 00:05:36,785
+4. Make compaction and pruning pluggable hooks so one assembler serves latency-first and recall-first deployments alike.
+

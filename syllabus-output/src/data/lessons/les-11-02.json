@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-11-02",
+  "title": "Implementing the Core: Hybrid + Graph Retrieval and a Budget-Aware Assembler",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "With the interfaces defined, we fill in the two hardest implementations: a retriever that fuses vector, hybrid (keyword+vector), and graph results behind the single `Retriever` contract, and an assembler that packs the best possible context into a fixed token budget with compaction and pruning hooks. These are the heart of the framework — retrieval determines *what* the model can know, assembly determines *what actually fits*. Both must honor their contracts so the rest of the system can rely on them."
+      },
+      {
+        "type": "concept",
+        "heading": "A Fused Retriever Behind One Interface",
+        "body": "The `Retriever` contract promises 'query in, ranked `RetrievalResult` out' — and hides enormous machinery. Internally it runs three strategies in parallel and fuses them. **Vector search** (Module 2) catches semantic matches. **Hybrid search** (Module 3) adds BM25 keyword matching to catch exact terms, names, and codes that embeddings miss. **Graph retrieval** (Module 4) traverses entity relationships for multi-hop questions a flat search cannot answer. The fusion step combines their result lists — **Reciprocal Rank Fusion** is the robust default, merging rankings without needing comparable scores — and then a **cross-encoder re-ranker** (Module 3) reorders the merged set by true relevance to the query. Crucially, *all of this complexity lives behind the interface*: callers see only `retrieve(query, user_groups) -> RetrievalResult`. You can route by query type (use graph only for multi-hop, detected by a router from lesson 09-01) to control cost, and you enforce access control (Module 10.3) by passing `user_groups` into every underlying search. The contract makes the sophistication invisible and swappable.",
+        "keyPoint": "One Retriever interface fuses vector + hybrid + graph via Reciprocal Rank Fusion, then re-ranks — all complexity hidden behind the contract.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart TB\n    Q[Query + user_groups] --> ROUTE{Query router}\n    ROUTE -->|always| VEC[Vector search]\n    ROUTE -->|always| HYB[BM25 keyword]\n    ROUTE -->|multi-hop| GR[Graph traversal]\n    VEC --> RRF[Reciprocal Rank Fusion]\n    HYB --> RRF\n    GR --> RRF\n    RRF --> RANK[Cross-encoder re-rank]\n    RANK --> RES[RetrievalResult\\nACL-filtered, ranked]\n    style RRF fill:#1e3a5f,color:#fff\n    style RES fill:#0d5c3f,color:#fff"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Fused Retriever and Budget-Aware Assembler",
+        "language": "python",
+        "code": "from collections import defaultdict\n\nclass FusedRetriever:                       # implements the Retriever Protocol\n    def __init__(self, vector, bm25, graph, reranker, router):\n        self.vector, self.bm25, self.graph = vector, bm25, graph\n        self.reranker, self.router = reranker, router\n\n    def retrieve(self, query: str, user_groups: list[str]) -> RetrievalResult:\n        f = {\"acl_groups\": {\"$in\": user_groups}}          # security trimming\n        runs = [self.vector.search(query, k=20, filter=f),\n                self.bm25.search(query, k=20, filter=f)]\n        if self.router.needs_graph(query):                 # graph only when useful\n            runs.append(self.graph.search(query, k=10, filter=f))\n        fused = self._rrf(runs)                             # rank fusion\n        top = self.reranker.rerank(query, fused, k=8)      # cross-encoder\n        return RetrievalResult(query=query, chunks=top,\n                               scores=[c.score for c in top])\n\n    def _rrf(self, runs, k_const=60):                      # Reciprocal Rank Fusion\n        score = defaultdict(float); seen = {}\n        for run in runs:\n            for rank, chunk in enumerate(run):\n                score[chunk.id] += 1.0 / (k_const + rank)\n                seen[chunk.id] = chunk\n        return [seen[i] for i in sorted(score, key=score.get, reverse=True)]\n\nclass BudgetAssembler:                       # implements the Assembler Protocol\n    def __init__(self, compressor, count_tokens):\n        self.compressor, self.count = compressor, count_tokens\n\n    def assemble(self, query, ctx: CompressedContext, memory, budget=8000):\n        system = \"Answer using ONLY the context. Cite source ids.\"\n        fixed = self.count(system) + self.count(query) + self.count(memory)\n        room = budget - fixed                              # tokens left for context\n        body = ctx.text\n        if self.count(body) > room:                        # PRUNING hook\n            body = self.compressor.compact(body, room)     # COMPACTION hook\n        return AssembledPrompt(system=system,\n            context=f\"{memory}\\n\\n{body}\", question=query,\n            total_tokens=fixed + self.count(body))",
+        "annotations": [
+          { "line": 12, "note": "The graph branch runs only when the router flags a multi-hop query — fusing all three always would waste latency and cost on simple lookups." },
+          { "line": 19, "note": "RRF fuses rankings by reciprocal rank, robust because it needs no comparable scores across vector/BM25/graph — the standard fusion default." },
+          { "line": 35, "note": "The assembler computes remaining room after fixed parts, then prunes/compacts only the context body — the budget invariant (Module 6) is enforced here." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "The Budget-Aware Assembler With Compaction and Pruning Hooks",
+        "body": "The `Assembler` is where Module 1's 'attention budget' and Module 6's compression become concrete. Its job: produce an `AssembledPrompt` that *never* exceeds the token budget while preserving the highest-signal context. The algorithm is disciplined accounting. First, reserve tokens for the **fixed** parts (system prompt, the user's question, and required memory from Module 7). Whatever **room** remains is the context budget. If the retrieved+compressed context fits, use it as-is. If it overflows, invoke the **pruning hook** (drop the lowest-ranked chunks, since they are already re-ranked worst-last) and the **compaction hook** (summarize remaining chunks via the Compressor, Module 6) until it fits. These hooks are *pluggable strategies* — a deployment can prune aggressively for latency, compact heavily for recall, or mix — without changing the assembler's contract. The output's `total_tokens` field is a checked invariant, so an over-budget prompt is structurally impossible. This is the component that guarantees you never blow the context window, never silently truncate, and always spend your scarce attention budget on the most relevant content the retriever surfaced.",
+        "keyPoint": "The assembler reserves tokens for fixed parts, then prunes lowest-ranked and compacts remaining context via pluggable hooks until the budget invariant holds."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Make compaction and pruning *hooks*, not hard-coded logic. Different workloads want different policies — a legal-search deployment compacts to preserve recall, a low-latency chatbot prunes hard. Pluggable hooks let one assembler serve both without forking the code."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Fusing vector + hybrid + graph on *every* query. Graph traversal and extra searches add real latency and cost. Route by query type (the router from lesson 09-01) so you pay for graph only on the multi-hop questions that actually need it — and validate the router against your evals."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "One Retriever interface fuses vector + hybrid + graph with Reciprocal Rank Fusion, then re-ranks, hiding all complexity behind the contract.",
+          "Route graph retrieval by query type so you pay its cost only on multi-hop questions.",
+          "The budget-aware assembler reserves tokens for fixed parts, then prunes and compacts context to honor the token-budget invariant.",
+          "Make compaction and pruning pluggable hooks so one assembler serves latency-first and recall-first deployments alike."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "50 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["fused retrieval", "Reciprocal Rank Fusion", "query routing", "budget-aware assembler", "compaction hook", "pruning hook", "budget invariant"],
+    "nextLesson": "les-11-03"
+  }
+}

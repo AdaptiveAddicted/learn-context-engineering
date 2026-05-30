@@ -1,0 +1,172 @@
+1
+00:00:00,100 --> 00:00:04,862
+Every technique so far assumed the user's query is a good search key.
+
+2
+00:00:04,812 --> 00:00:06,812
+It often is not.
+
+3
+00:00:06,812 --> 00:00:17,200
+Users type 'it broke again' after three turns of context, or ask one question that secretly contains three, or phrase things nothing like the documents that answer them.
+
+4
+00:00:17,200 --> 00:00:28,812
+Query transformation fixes the input before retrieval — rewriting, expanding, or even hallucinating an ideal document — so the retriever finally has something good to match against.
+
+5
+00:00:28,812 --> 00:00:32,212
+It is the cheapest large recall gain available.
+
+6
+00:00:32,212 --> 00:00:35,800
+Three Transformations and the Problems They Solve.
+
+7
+00:00:35,800 --> 00:00:51,212
+Query rewriting uses an large language model (LLM) to turn a context-dependent or vague query into a standalone, retrieval-ready one ('it broke again' + history 'transaction TX-4096 timeout recurring after retry').
+
+8
+00:00:51,212 --> 00:00:56,450
+It is essential for multi-turn agents where the latest message is meaningless alone.
+
+9
+00:00:56,450 --> 00:01:12,237
+HyDE (Hypothetical Document Embeddings) asks the LLM to write a fake answer to the query, then embeds that hypothetical document instead of the question — because a plausible answer lives closer in embedding space to the real answer than the terse question does.
+
+10
+00:01:12,237 --> 00:01:15,875
+It shines on short or jargon-mismatched queries.
+
+11
+00:01:15,875 --> 00:01:30,125
+Multi-query expansion generates several paraphrases or sub-questions, retrieves for each, and unions (then re-ranks or RRF-fuses) the results, raising recall for ambiguous or multi-faceted questions.
+
+12
+00:01:30,125 --> 00:01:35,362
+Each trades extra LLM latency and tokens for better-matching retrieval.
+
+13
+00:01:35,362 --> 00:01:37,012
+Key point.
+
+14
+00:01:37,012 --> 00:01:46,800
+Rewriting makes vague queries standalone; HyDE embeds a hypothetical answer; multi-query unions paraphrases — all improve the retriever's input.
+
+15
+00:01:46,800 --> 00:01:51,075
+There is a diagram here illustrating how these components relate.
+
+16
+00:01:51,075 --> 00:01:55,450
+Here is a code example: HyDE and Multi-Query with LangChain.
+
+17
+00:01:55,450 --> 00:02:03,837
+HyDE embeds the LLM's hypothetical answer; a plausible answer sits nearer the real answer in vector space than the bare question.
+
+18
+00:02:03,837 --> 00:02:12,737
+Multi-query unions retrieval across paraphrases, then RRF-fuses — recall rises for ambiguous or compound questions.
+
+19
+00:02:12,737 --> 00:02:19,487
+Reusing the RRF helper keeps fusion consistent across hybrid search and multi-query expansion.
+
+20
+00:02:19,487 --> 00:02:22,937
+Measuring the Precision/Recall Trade-off.
+
+21
+00:02:22,937 --> 00:02:26,862
+Query transformation is not free lunch — it can hurt.
+
+22
+00:02:26,862 --> 00:02:33,900
+HyDE can hallucinate a hypothetical document that drags retrieval toward a wrong neighborhood, lowering precision.
+
+23
+00:02:33,900 --> 00:02:41,175
+Multi-query raises recall but pulls in more distractors, increasing the burden on your re-ranker and token budget.
+
+24
+00:02:41,175 --> 00:02:44,700
+Rewriting can subtly change the user's intent.
+
+25
+00:02:44,700 --> 00:02:56,650
+The discipline, as always, is measure: with the eval tooling from Module 8, compute context recall and context precision with and without each transformation on a held-out query set.
+
+26
+00:02:56,650 --> 00:03:05,925
+Often the answer is conditional — apply HyDE only to short queries, multi-query only when the router detects ambiguity — rather than always-on.
+
+27
+00:03:05,925 --> 00:03:13,375
+Pair every transformation with a re-ranker so the extra recall is filtered back to high precision before it reaches the model.
+
+28
+00:03:13,375 --> 00:03:15,025
+Key point.
+
+29
+00:03:15,025 --> 00:03:24,212
+Transformations trade recall for precision and add latency; gate them by query type and validate with context precision/recall metrics.
+
+30
+00:03:24,212 --> 00:03:26,175
+Important warning.
+
+31
+00:03:26,175 --> 00:03:30,825
+Common Mistake: Stacking every transformation on every query.
+
+32
+00:03:30,825 --> 00:03:40,887
+HyDE + multi-query + max top-k multiplies LLM calls and distractors, raising cost and latency while sometimes lowering answer accuracy.
+
+33
+00:03:40,887 --> 00:03:45,762
+Apply transformations selectively, measured against your eval set.
+
+34
+00:03:45,762 --> 00:03:47,112
+Tip.
+
+35
+00:03:47,112 --> 00:03:52,275
+Pro Tip: In agentic systems, query rewriting is non-negotiable.
+
+36
+00:03:52,275 --> 00:04:03,875
+Before any retrieval, condense the conversation into a single self-contained query; otherwise the retriever matches on the last (often pronoun-laden) message and returns garbage.
+
+37
+00:04:03,875 --> 00:04:08,137
+This connects directly to Module 5's agentic retrieval.
+
+38
+00:04:08,137 --> 00:04:11,062
+Let us recap the key takeaways.
+
+39
+00:04:11,062 --> 00:04:18,637
+1. Query transformation fixes a bad search key before retrieval — the cheapest large recall gain available.
+
+40
+00:04:18,637 --> 00:04:26,637
+2. Rewriting makes queries standalone, HyDE embeds a hypothetical answer, multi-query unions paraphrases.
+
+41
+00:04:26,637 --> 00:04:33,625
+3. All three trade recall for precision and add latency; gate them by query type instead of always-on.
+
+42
+00:04:33,625 --> 00:04:40,775
+4. Always pair transformations with a re-ranker and validate with context precision/recall on a
+
+43
+00:04:40,924 --> 00:04:42,799
+held-out set.
+

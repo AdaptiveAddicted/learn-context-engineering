@@ -1,0 +1,194 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   App-level base styles. Design tokens + mesh/noise layers live in
+   lib/design-tokens.css (imported first in main.jsx).
+   ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: rgba(var(--primary-rgb), 0.35);
+  color: var(--text);
+}
+
+/* ---- Scrollbars ---------------------------------------------------------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+  background-clip: padding-box;
+}
+
+/* ==========================================================================
+   Prose (lesson body) — tuned for long technical reading.
+   ========================================================================== */
+.prose-lesson {
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+  line-height: var(--body-line-height);
+}
+.prose-lesson strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.prose-lesson code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: rgba(var(--primary-rgb), 0.12);
+  color: var(--accent);
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+}
+.prose-lesson em {
+  color: var(--text);
+  font-style: italic;
+}
+
+/* ==========================================================================
+   Code blocks — Prism token overrides to match the Context Forge palette.
+   ========================================================================== */
+pre[class*='language-'],
+code[class*='language-'] {
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  line-height: 1.7;
+  text-shadow: none;
+  background: transparent;
+}
+pre[class*='language-'] {
+  margin: 0;
+  padding: 1.1rem 1.25rem;
+  overflow-x: auto;
+  background: var(--code-bg);
+}
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+@keyframes shine-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+.shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.25) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: shine-sweep 1.4s ease-out forwards;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(var(--primary-rgb), 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(var(--primary-rgb), 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--primary-rgb), 0);
+  }
+}
+.pulse-playing {
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .shine::after,
+  .pulse-playing {
+    animation: none !important;
+  }
+}
+
+/* Mermaid diagrams render their own SVG; keep them centered and responsive. */
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ==========================================================================
+   Range inputs (audio seek / volume)
+   ========================================================================== */
+input[type='range'].audio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+input[type='range'].audio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid var(--primary);
+  box-shadow: var(--shadow-sm);
+  transition: transform 120ms ease;
+}
+input[type='range'].audio-range::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+input[type='range'].audio-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid var(--primary);
+}
+input[type='range'].audio-range:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

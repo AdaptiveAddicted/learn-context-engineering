@@ -1,0 +1,88 @@
+{
+  "moduleId": "mod-07",
+  "quizTitle": "Check: Memory Architectures",
+  "questions": [
+    {
+      "id": "q-07-01",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "Why is dumping every conversation transcript into a vector database NOT a complete memory architecture?",
+      "options": [
+        { "id": "a", "text": "Without consolidation — distilling recurring episodes into durable semantic facts — you have an ever-growing event log, not usable knowledge.", "correct": true },
+        { "id": "b", "text": "Vector databases cannot store conversational text at all.", "correct": false },
+        { "id": "c", "text": "Episodic memory is the only memory type that matters, so the log is already complete.", "correct": false },
+        { "id": "d", "text": "Logging transcripts automatically implements procedural memory.", "correct": false }
+      ],
+      "explanation": "Correct: real memory needs the four types (working, episodic, semantic, procedural) and the consolidation step that turns episodes into semantic facts — without it you just have a log. (b) is false; vector DBs are exactly where episodic memory often lives. (c) ignores semantic and procedural memory. (d) is wrong — procedural memory is skills/prompts/tools, not raw transcripts.",
+      "relatedLesson": "les-07-01"
+    },
+    {
+      "id": "q-07-02",
+      "type": "scenario",
+      "difficulty": "medium",
+      "question": "On Monday a user tells your assistant \"I'm vegetarian.\" On Friday they say \"actually, call me instead of emailing\" — which contradicts an earlier stored \"prefers email.\" Describe how a disciplined long-term memory system (extract → update → retrieve) should handle these, and which memory types are involved.",
+      "rubric": [
+        "Extract distills durable facts (dietary preference; contact preference) rather than storing the raw messages.",
+        "Update reconciles the contradiction by recency/explicit correction: REPLACE 'prefers email' with 'prefers phone', not append a conflicting duplicate.",
+        "Classifies the stored preferences as semantic memory; the originating interactions are episodic.",
+        "Retrieve injects only the memories relevant to the current query, not the whole store.",
+        "Mentions privacy/scope: per-user scoping and the ability to delete a user's data."
+      ],
+      "sampleAnswer": "Extraction should distill durable facts — 'vegetarian' and 'prefers phone contact' — instead of storing the raw turns. The update phase is the key: the Friday statement contradicts the stored 'prefers email', so the system reconciles by replacing the stale fact (recency / explicit correction), not appending both, which would cause drift. These distilled preferences are semantic memory; the conversations they came from are episodic. At retrieval time, only memories relevant to the current query are injected. Throughout, writes are scoped per user_id and deletable, since storing a preference is a privacy decision.",
+      "pitfalls": [
+        "Storing both 'prefers email' and 'prefers phone', producing contradictory memory (drift).",
+        "Storing the raw messages verbatim as 'memory' instead of distilled facts."
+      ],
+      "explanation": "The extract-update-retrieve loop (mem0) prevents memory rot: extraction distills, update reconciles contradictions by recency, and retrieval injects only what's relevant. Distinguishing semantic from episodic, scoping by user, and supporting deletion are what make it a memory system rather than a log.",
+      "relatedLesson": "les-07-02"
+    },
+    {
+      "id": "q-07-03",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "In mem0's extract → update → retrieve loop, what does the 'update' phase do when a new statement contradicts an existing memory?",
+      "options": [
+        { "id": "a", "text": "It reconciles — replacing or updating the stale fact (by recency or explicit correction) rather than appending a conflicting duplicate.", "correct": true },
+        { "id": "b", "text": "It always adds the new fact as a separate memory, keeping both versions.", "correct": false },
+        { "id": "c", "text": "It deletes every memory for that user and starts the profile over.", "correct": false },
+        { "id": "d", "text": "It ignores the contradiction and keeps whichever fact was stored first.", "correct": false }
+      ],
+      "explanation": "Correct: the update phase reconciles (add / skip / merge / replace) so contradictions resolve instead of accumulating — this is what prevents memory rot. (b) is the drift the loop exists to avoid. (c) is destructive overkill. (d) leaves stale facts in place, so the assistant acts on outdated preferences. Write policies (dedupe, reconcile by recency, expire stale, gate by importance) govern these decisions.",
+      "relatedLesson": "les-07-02"
+    },
+    {
+      "id": "q-07-04",
+      "type": "scenario",
+      "difficulty": "hard",
+      "question": "You are designing enterprise memory on Semantic Kernel + Azure AI Search for a multi-tenant assistant. What schema fields and mechanisms ensure (a) users can never retrieve each other's memories and (b) sensitive memories don't live forever?",
+      "rubric": [
+        "Adds filterable user_id (and session_id) fields and applies a server-side filter (e.g., user_id eq '...') on every retrieval, so scope is enforced, not optional.",
+        "Treats the scope filter as a security control: enforced server-side and covered by tests, not applied only in client code.",
+        "Adds a created_at / expires_at timestamp field plus a scheduled purge job for retention and expiry.",
+        "Distinguishes session vs user vs org scope, implemented via the filter fields.",
+        "Designs scope and retention into the schema from the start rather than retrofitting them."
+      ],
+      "sampleAnswer": "I'd model memories with filterable user_id and session_id fields and apply a server-side filter (user_id eq the caller) on every search, so a query can only ever match that user's records — and I'd treat that filter as a security control with tests, never trusting client-side filtering. For retention, I'd add a created_at (or expires_at) timestamp and run a scheduled purge that deletes memories past their retention window, which also satisfies right-to-be-forgotten. Scope (session vs user vs org) is just which filter fields a read uses. All of this belongs in the schema from day one, because retrofitting tenant isolation is how leaks happen.",
+      "pitfalls": [
+        "Filtering only in client/application code, which is bypassable.",
+        "No retention design, so sensitive memories persist indefinitely."
+      ],
+      "explanation": "Semantic Kernel + Azure AI Search backs memory with filterable fields and security trimming. Per-user filters are security controls (enforce server-side, test them), and timestamp fields plus a scheduled purge implement retention — both designed in, not bolted on.",
+      "relatedLesson": "les-07-03"
+    },
+    {
+      "id": "q-07-05",
+      "type": "multiple-choice",
+      "difficulty": "medium",
+      "question": "How does Microsoft 365 Copilot 'know' your organization's content when answering?",
+      "options": [
+        { "id": "a", "text": "Query-time retrieval-augmented grounding over the permission-trimmed Microsoft Graph, with mandatory citations — not by fine-tuning on company data.", "correct": true },
+        { "id": "b", "text": "It is fine-tuned nightly on all of your organization's documents.", "correct": false },
+        { "id": "c", "text": "It bakes your documents into the model's parametric weights.", "correct": false },
+        { "id": "d", "text": "It searches all organizational content regardless of permissions, for completeness.", "correct": false }
+      ],
+      "explanation": "Correct: Copilot grounds at query time via RAG over the Microsoft Graph, applying security trimming (access control inside retrieval, before assembly) and returning citations. (b) and (c) misdescribe it as fine-tuning/weight storage, which it is not. (d) is the opposite of how it works — permission trimming is mandatory and happens before assembly. The generalizable lesson: enforce access control inside retrieval, not after.",
+      "relatedLesson": "les-07-04"
+    }
+  ]
+}

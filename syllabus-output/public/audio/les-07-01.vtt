@@ -1,0 +1,180 @@
+1
+00:00:00,100 --> 00:00:04,150
+Compaction and note-taking kept a single session coherent.
+
+2
+00:00:04,100 --> 00:00:15,287
+But the moment your agent needs to remember a user's preference from last week, or recall how it solved a similar problem last month, you have crossed from context management into memory.
+
+3
+00:00:15,287 --> 00:00:28,137
+And 'memory' is not one thing — cognitive science gives us a taxonomy that maps almost perfectly onto agent design, and using the right type for the right job is what makes an assistant feel like it actually knows you.
+
+4
+00:00:28,137 --> 00:00:30,162
+Four Kinds of Memory.
+
+5
+00:00:30,162 --> 00:00:35,112
+Borrowing from human cognition, agent memory splits into four types.
+
+6
+00:00:35,112 --> 00:00:44,587
+Working memory is the current context window — what the agent is actively reasoning over right now; it is volatile and bounded (everything in Module 6).
+
+7
+00:00:44,587 --> 00:00:54,750
+Episodic memory records specific past events and interactions ('on Tuesday the user asked about refunds and was frustrated') — the agent's autobiography.
+
+8
+00:00:54,750 --> 00:01:07,712
+Semantic memory holds distilled facts and knowledge abstracted from those episodes ('this user prefers concise answers', 'the refund window is 30 days') — what the agent knows, independent of when it learned it.
+
+9
+00:01:07,712 --> 00:01:18,525
+Procedural memory encodes how to do things — skills, workflows, and learned strategies, often living in the system prompt, tool definitions, or learned routines.
+
+10
+00:01:18,525 --> 00:01:24,800
+The art is routing each piece of information to the type whose storage and retrieval pattern fits it.
+
+11
+00:01:24,800 --> 00:01:26,450
+Key point.
+
+12
+00:01:26,450 --> 00:01:36,112
+Agent memory has four types: working (current window), episodic (events), semantic (facts), and procedural (skills/how-to).
+
+13
+00:01:36,112 --> 00:01:40,387
+There is a diagram here illustrating how these components relate.
+
+14
+00:01:40,387 --> 00:01:43,662
+Mapping Each Type to Storage and Retrieval.
+
+15
+00:01:43,662 --> 00:01:46,937
+Each memory type wants a different mechanism.
+
+16
+00:01:46,937 --> 00:01:54,100
+Working memory is just the context window plus the budget-aware assembler from Module 6 — no external store.
+
+17
+00:01:54,100 --> 00:02:05,037
+Episodic memory suits an append-only log or a vector store over past interactions, retrieved by similarity to the current situation ('have I seen a query like this before?
+
+18
+00:02:05,037 --> 00:02:17,237
+Semantic memory is best as a curated key-value or graph store of facts and preferences, retrieved by relevance and updated as facts change (the extract-update-retrieve loop of the next lesson).
+
+19
+00:02:17,237 --> 00:02:28,725
+Procedural memory typically lives in prompts, tool schemas, and code, sometimes refined automatically (foreshadowing DSPy in Module 9, which optimizes the 'how' from data).
+
+20
+00:02:28,725 --> 00:02:40,150
+A real assistant blends all four: working memory for the live turn, semantic for durable preferences, episodic for 'last time we spoke', procedural for the skills it applies.
+
+21
+00:02:40,150 --> 00:02:41,800
+Key point.
+
+22
+00:02:41,800 --> 00:02:53,875
+Working = window; episodic = event log / vector store; semantic = curated fact/graph store; procedural = prompts, tools, learned routines.
+
+23
+00:02:53,875 --> 00:02:57,362
+Consolidation: From Episodes to Knowledge.
+
+24
+00:02:57,362 --> 00:03:03,162
+The most important dynamic is consolidation — the flow from episodic to semantic.
+
+25
+00:03:03,162 --> 00:03:14,200
+Humans experience many specific events and gradually abstract durable knowledge from them ('every time I emailed support late, replies were slow support is slow off-hours').
+
+26
+00:03:14,200 --> 00:03:26,662
+Agents should do the same: periodically review recent episodes and distill stable facts and preferences into semantic memory, so the agent does not have to re-derive them from raw history every time.
+
+27
+00:03:26,662 --> 00:03:35,550
+This is why pure transcript-logging is not memory — without consolidation you just have an ever-growing pile of events no one can use efficiently.
+
+28
+00:03:35,550 --> 00:03:44,787
+Good memory systems consolidate deliberately, with write policies that avoid storing the redundant or the trivial (the central challenge of the next lesson).
+
+29
+00:03:44,787 --> 00:03:53,300
+Consolidation is also where governance enters: deciding what to durably remember about a user is a privacy decision (Module 10).
+
+30
+00:03:53,300 --> 00:03:54,950
+Key point.
+
+31
+00:03:54,950 --> 00:04:02,975
+Consolidation distills recurring episodes into durable semantic facts; without it you have a log, not usable memory.
+
+32
+00:04:02,975 --> 00:04:04,800
+Interview tip.
+
+33
+00:04:04,800 --> 00:04:12,712
+Interview Tip: If asked to 'add memory to an agent', resist the urge to say 'store the chat history in a vector DB.
+
+34
+00:04:12,712 --> 00:04:19,650
+Name the four types, say which the use case needs, and describe the episodicsemantic consolidation loop.
+
+35
+00:04:19,650 --> 00:04:25,400
+That distinction signals you understand memory as an architecture, not a database.
+
+36
+00:04:25,400 --> 00:04:26,837
+Note.
+
+37
+00:04:26,837 --> 00:04:31,337
+Note: The boundaries blur in practice — a stored preference is
+
+38
+00:04:31,492 --> 00:04:38,317
+semantic, the interaction that revealed it is episodic, and the routine for applying it is procedural.
+
+39
+00:04:38,267 --> 00:04:42,529
+The taxonomy is a design lens, not a rigid schema.
+
+40
+00:04:42,529 --> 00:04:47,367
+Use it to ask 'what kind of remembering is this?' for each piece of state.
+
+41
+00:04:47,367 --> 00:04:50,292
+Let us recap the key takeaways.
+
+42
+00:04:50,292 --> 00:04:58,054
+1. Agent memory divides into working, episodic, semantic, and procedural — each a distinct design concern.
+
+43
+00:04:58,054 --> 00:05:07,104
+2. Working memory is the context window; episodic logs events; semantic stores distilled facts; procedural encodes skills.
+
+44
+00:05:07,104 --> 00:05:13,767
+3. Each type maps to a fitting store and retrieval pattern rather than one universal vector DB.
+
+45
+00:05:13,767 --> 00:05:22,267
+4. Consolidation distills recurring episodes into durable semantic knowledge — the step that turns logs into usable memory.
+

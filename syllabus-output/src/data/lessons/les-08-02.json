@@ -1,0 +1,66 @@
+{
+  "lessonId": "les-08-02",
+  "title": "Tracing and Observability for Context Flows",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "RAGAS tells you the pipeline scored 0.6 on faithfulness. It does not tell you *why*. For that you need to see inside a single run: which query was actually sent to the retriever, which chunks came back and in what order, how many tokens each stage consumed, what the re-ranker did, which tool the agent called. Tracing makes the invisible internals of a context flow visible — and turns debugging from speculation into reading a flame graph."
+      },
+      {
+        "type": "concept",
+        "heading": "Spans, Traces, and OpenTelemetry",
+        "body": "Observability for LLM systems borrows the model from distributed systems: a **trace** is the full record of one request, composed of nested **spans**, where each span is a timed operation (retrieve, re-rank, compress, LLM call, tool call) carrying attributes (input, output, token counts, latency, model). **OpenTelemetry (OTel)** is the open standard for emitting this telemetry, and the emerging **GenAI semantic conventions** standardize the attribute names for LLM spans (model, prompt tokens, completion tokens, etc.). Tools like **Arize Phoenix** (open-source, OTel-native) and **LangSmith** ingest these traces and give you a UI to inspect each span. Because it is built on OTel, the same instrumentation flows to whatever backend you choose — Phoenix locally, a vendor in production — without rewriting your app.",
+        "keyPoint": "A trace is one request as nested spans; OpenTelemetry's GenAI conventions standardize LLM telemetry so it flows to any backend (Phoenix, LangSmith).",
+        "diagram": {
+          "type": "mermaid",
+          "description": "gantt\n    title One request as a trace of spans (latency view)\n    dateFormat X\n    axisFormat %s\n    section Pipeline\n    Query rewrite      :0, 1\n    Hybrid retrieve    :1, 3\n    Cross-encoder rerank :3, 5\n    Contextual compress :5, 6\n    LLM generate       :6, 11\n    Grounding check    :11, 12"
+        }
+      },
+      {
+        "type": "code-example",
+        "heading": "Instrumenting a Pipeline with Phoenix + OpenTelemetry",
+        "language": "python",
+        "code": "import phoenix as px\nfrom phoenix.otel import register\nfrom openinference.instrumentation.langchain import LangChainInstrumentor\nfrom opentelemetry import trace\n\n# 1) Launch Phoenix (local UI) and register an OTel tracer provider.\npx.launch_app()                          # http://localhost:6006\ntracer_provider = register(project_name=\"context-pipeline\")\n\n# 2) Auto-instrument LangChain: every retriever/LLM/chain call emits spans.\nLangChainInstrumentor().instrument(tracer_provider=tracer_provider)\ntracer = trace.get_tracer(__name__)\n\n# 3) Add custom spans for your own stages so they show up in the trace.\ndef answer(question: str) -> str:\n    with tracer.start_as_current_span(\"rag.request\") as root:\n        root.set_attribute(\"input.question\", question)\n\n        with tracer.start_as_current_span(\"retrieve\") as s:\n            docs = my_retriever.invoke(question)   # auto-instrumented too\n            s.set_attribute(\"retrieval.k\", len(docs))\n            s.set_attribute(\"retrieval.doc_ids\",\n                            \",\".join(d.metadata[\"id\"] for d in docs))\n\n        with tracer.start_as_current_span(\"generate\") as s:\n            out = llm.invoke(f\"Q: {question}\\nDOCS: {docs}\")\n            s.set_attribute(\"gen.completion_tokens\",\n                            out.response_metadata.get(\"token_usage\", {})\n                               .get(\"completion_tokens\", 0))\n        root.set_attribute(\"output.answer\", out.content[:200])\n        return out.content\n\nanswer(\"What is the idle session timeout?\")\n# Open the Phoenix UI: inspect retrieved doc ids, per-span latency, token counts.\n# A faithfulness failure is now traceable to 'the right chunk was never retrieved'.",
+        "annotations": [
+          { "line": 11, "note": "Auto-instrumentation captures framework calls for free; you add custom spans only for your own logic and key attributes." },
+          { "line": 21, "note": "Recording retrieved doc_ids on the span is the single most useful attribute — it tells you instantly whether retrieval found the answer." },
+          { "line": 26, "note": "Capturing token counts per span feeds the cost/latency analysis in the next lesson — observability and cost are the same data." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Diagnosing a Failure from a Trace",
+        "body": "A trace turns 'the answer was wrong' into a precise root cause. Walk it: **Did retrieval find the right chunk?** Inspect the retrieved doc_ids and scores. If the answer-bearing chunk is absent, the bug is upstream (chunking, embedding, query) — no prompt fix will help. If it was retrieved but ranked low or got compressed away, the bug is in re-ranking or compression. **Did the model receive it but ignore it?** Compare the assembled context to the answer; if the chunk was present and the model still hallucinated, the bug is in the generation prompt or grounding. **Did the agent loop wrongly?** Inspect tool calls and the sequence of decisions. **Was the window blown?** Check per-span token counts. This is exactly the RAGAS-to-root-cause workflow: the metric flags the failure class, the trace pinpoints the offending span. Observability and evaluation are partners — one detects, the other diagnoses.",
+        "keyPoint": "Read a trace top-down — retrieved ids, ranks, assembled context, tool calls, token counts — to pin a failure to the exact offending span."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Always log retrieved document ids and their scores on the retrieval span. It is the highest-value, lowest-cost attribute you can capture — the majority of RAG failures are 'the right chunk was never retrieved', and this one field reveals it instantly."
+      },
+      {
+        "type": "callout",
+        "style": "note",
+        "body": "📎 **Note**: Build on OpenTelemetry rather than a proprietary SDK. OTel instrumentation is vendor-neutral, so you can run Phoenix locally for development and route the same spans to a managed backend (or Azure Monitor / Application Insights) in production without changing your code."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "A trace records one request as nested spans; OpenTelemetry's GenAI conventions make the telemetry portable across backends.",
+          "Auto-instrument frameworks and add custom spans for your own stages, capturing key attributes like retrieved doc ids and token counts.",
+          "Traces convert metric failures into root causes by showing whether the right chunk was retrieved, ranked, assembled, and used.",
+          "Evaluation detects failures; observability diagnoses them — log retrieved ids and scores as your highest-value attribute."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "27 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["tracing", "spans", "OpenTelemetry", "GenAI semantic conventions", "Phoenix", "LangSmith", "failure diagnosis"],
+    "nextLesson": "les-08-03"
+  }
+}

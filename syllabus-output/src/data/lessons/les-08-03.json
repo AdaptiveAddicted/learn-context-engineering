@@ -1,0 +1,62 @@
+{
+  "lessonId": "les-08-03",
+  "title": "Evaluation and Monitoring in Azure AI Foundry",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "RAGAS and Phoenix are excellent for development, but enterprise deployments need evaluation and monitoring as a *governed, continuous* capability — runs you can schedule, results you can show an auditor, and alerts when a live pipeline starts drifting. Azure AI Foundry packages built-in evaluators and online monitoring into the same platform where your models are deployed, closing the loop from development eval to production observability without stitching together five tools."
+      },
+      {
+        "type": "concept",
+        "heading": "Built-in Evaluators",
+        "body": "Azure AI Foundry ships a library of **evaluators** that mirror and extend the RAGAS metrics. **Groundedness** checks whether the response is supported by the retrieved context (the faithfulness analogue) and even offers a 'groundedness pro' mode. **Relevance**, **coherence**, and **fluency** grade answer quality. **Retrieval** evaluates whether retrieved chunks are relevant and well-ranked (context precision's cousin). Beyond quality, Foundry adds **safety evaluators** — for hate/unfairness, violence, self-harm, sexual content, protected material, and **indirect-attack (prompt injection)** detection — which connect directly to Module 10. You run these against a dataset of question/context/answer rows, exactly like RAGAS, but inside a managed service with results stored, versioned, and visualized in the Foundry portal. The key advantage is integration: the evaluators, the deployed model, the data, and the monitoring all live in one governed place.",
+        "keyPoint": "Azure AI Foundry provides built-in quality evaluators (groundedness, relevance, retrieval) and safety evaluators (incl. indirect-attack) in one governed platform."
+      },
+      {
+        "type": "code-example",
+        "heading": "Running Foundry Evaluators and Continuous Evaluation",
+        "language": "python",
+        "code": "import os\nfrom azure.ai.evaluation import (\n    evaluate, GroundednessEvaluator, RelevanceEvaluator, RetrievalEvaluator)\nfrom azure.identity import DefaultAzureCredential\n\n# Judge model config for the evaluators (an Azure OpenAI deployment).\nmodel_config = {\n    \"azure_endpoint\": os.environ[\"AZURE_OPENAI_ENDPOINT\"],\n    \"azure_deployment\": \"gpt-4o\",\n    \"api_version\": \"2024-10-21\",\n}\n\ngroundedness = GroundednessEvaluator(model_config)\nrelevance = RelevanceEvaluator(model_config)\nretrieval = RetrievalEvaluator(model_config)\n\n# Evaluate a JSONL dataset (each line: query, context, response, ground_truth).\nresult = evaluate(\n    data=\"eval_set.jsonl\",\n    evaluators={\n        \"groundedness\": groundedness,\n        \"relevance\": relevance,\n        \"retrieval\": retrieval,\n    },\n    azure_ai_project={                       # logs results to the Foundry project\n        \"subscription_id\": os.environ[\"AZ_SUB\"],\n        \"resource_group_name\": os.environ[\"AZ_RG\"],\n        \"project_name\": os.environ[\"AZ_PROJECT\"],\n    },\n)\nprint(result[\"metrics\"])  # aggregate scores, also viewable in the Foundry portal\n# {'groundedness.groundedness': 4.6, 'relevance.relevance': 4.4,\n#  'retrieval.retrieval': 4.1}   # 1-5 scale; gate releases on a threshold\n\n# For PRODUCTION: enable continuous/online evaluation so a sample of live\n# traffic is scored automatically and surfaced on the monitoring dashboard,\n# with alerts when groundedness drops below your SLA threshold.",
+        "annotations": [
+          { "line": 24, "note": "Passing azure_ai_project logs every run to Foundry, giving versioned, auditable eval history rather than ephemeral local numbers." },
+          { "line": 31, "note": "Scores are on a 1-5 scale; wire a CI gate that fails the build if groundedness falls below a chosen threshold (e.g., 4.0)." },
+          { "line": 34, "note": "Online/continuous evaluation samples live traffic and alerts on drift — eval becomes monitoring, not just a pre-release check." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Continuous Evaluation and Online Monitoring",
+        "body": "The leap from development to production is **continuous evaluation**: instead of running metrics once before release, Foundry can score a *sample of live traffic* automatically and continuously, plotting groundedness, relevance, and safety over time on a monitoring dashboard. This catches the failures static eval cannot — data drift (your corpus changed), distribution shift (users started asking new question types), or a silent regression from a dependency update. You set **thresholds** that act as SLAs ('groundedness must stay above 4.0') and **alerts** that fire when live scores breach them, so a degrading pipeline pages you instead of quietly serving bad answers. Combined with the tracing from the last lesson (Foundry integrates with Application Insights/OpenTelemetry), you get the full Observe stage of the reference architecture: pre-release eval gates, live monitoring, alerting, and traces to diagnose any alert.",
+        "keyPoint": "Continuous evaluation scores live traffic against SLA thresholds with alerts, catching drift and regressions that static pre-release eval misses."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Wire a Foundry eval run into CI as a release gate — fail the deployment if groundedness or retrieval drops below threshold on your regression set. This is the production version of the RAGAS diff workflow and the exact gate you implement in the capstone (Module 11)."
+      },
+      {
+        "type": "callout",
+        "style": "note",
+        "body": "📎 **Note**: Foundry's safety evaluators (including indirect-attack/prompt-injection detection) make evaluation and security one workflow. You can measure both 'is it correct?' and 'is it safe?' on the same dataset — a preview of how Module 10's defenses get verified, not just deployed."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Azure AI Foundry offers built-in quality and safety evaluators in one governed, auditable platform.",
+          "Evaluation runs log to the Foundry project, giving versioned history rather than ephemeral local scores.",
+          "Continuous/online evaluation scores live traffic against SLA thresholds with alerts, catching drift and silent regressions.",
+          "Gate releases on eval thresholds in CI and pair monitoring with tracing for the complete Observe stage."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "26 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["Azure AI Foundry evaluators", "groundedness evaluator", "safety evaluators", "continuous evaluation", "online monitoring", "eval gates"],
+    "nextLesson": "les-08-04"
+  }
+}

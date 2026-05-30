@@ -1,0 +1,59 @@
+{
+  "lessonId": "les-01-04",
+  "title": "A Mental Model and Reference Architecture for Context Pipelines",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Before we descend into chunking, re-rankers, and graph stores, you need a map. Every context-engineering system — whether it is a weekend RAG demo or Microsoft Copilot — is the same six-stage pipeline wearing different clothes. Internalize this skeleton now and every later lesson will snap onto it like a labeled bone."
+      },
+      {
+        "type": "concept",
+        "heading": "The Six-Stage Context Pipeline",
+        "body": "The end-to-end flow is: **Ingest → Index → Retrieve → Assemble → Generate → Observe**, with a feedback loop from observation back into every earlier stage. **Ingest** loads and normalizes raw sources. **Index** chunks, embeds, and stores them for fast lookup. **Retrieve** selects candidate context for a given query (dense, sparse, hybrid, graph). **Assemble** is the heart of context engineering: re-rank, compress, budget, and order the winners into the actual window. **Generate** runs the model, possibly in an agentic loop with tools. **Observe** traces, evaluates, and costs every run, feeding metrics back so you can tune the upstream stages. Most teams obsess over Retrieve and ignore Assemble and Observe — which is exactly backwards.",
+        "keyPoint": "Every context system is six stages: Ingest, Index, Retrieve, Assemble, Generate, Observe — with Observe feeding back into all of them.",
+        "diagram": {
+          "type": "mermaid",
+          "description": "flowchart LR\n    SRC[(Raw Sources)] --> ING[Ingest\\nload + normalize]\n    ING --> IDX[Index\\nchunk + embed + store]\n    IDX --> RET[Retrieve\\ndense/sparse/hybrid/graph]\n    RET --> ASM[Assemble\\nrerank + compress + budget + order]\n    ASM --> GEN[Generate\\nLLM + agent loop + tools]\n    GEN --> OBS[Observe\\ntrace + eval + cost]\n    OBS -. metrics .-> IDX\n    OBS -. metrics .-> RET\n    OBS -. metrics .-> ASM\n    OBS -. metrics .-> GEN\n    style ASM fill:#0d5c3f,color:#fff\n    style OBS fill:#1e3a5f,color:#fff"
+        }
+      },
+      {
+        "type": "concept",
+        "heading": "Mapping OSS and Microsoft Tools onto the Stages",
+        "body": "Each stage has mature options on both sides of the OSS / Microsoft divide, and a key skill of this course is choosing deliberately. **Ingest**: LangChain/LlamaIndex loaders, Unstructured, or Azure Document Intelligence. **Index**: pgvector, Qdrant, FAISS, or Azure AI Search; embeddings from OpenAI, Cohere, BGE, or Azure OpenAI. **Retrieve**: LlamaIndex/Haystack retrievers and rerankers, or Azure AI Search hybrid + semantic ranker. **Assemble**: LangChain/LlamaIndex postprocessors and your own budget-aware assembler, with GraphRAG community context. **Generate**: LangGraph or Semantic Kernel for orchestration; OpenAI, Azure OpenAI, or OSS models. **Observe**: RAGAS, Phoenix/Arize, LangSmith, or Azure AI Foundry evaluations. You will build with both stacks so you can justify each choice on cost, control, and compliance.",
+        "keyPoint": "Both OSS and Microsoft offer a full toolchain per stage; the engineering skill is choosing on cost, control, and compliance."
+      },
+      {
+        "type": "concept",
+        "heading": "Why 'Assemble' Is the Center of Gravity",
+        "body": "Retrieve answers 'what *could* go in the window?' Assemble answers 'what *will* go in the window, in what order, at what token cost?' This is where context engineering distinguishes itself from plain RAG. Re-ranking (Module 3), compression and pruning (Module 6), token budgeting (Module 6), and the lost-in-the-middle ordering from this module all live in Assemble. A mediocre retriever feeding a disciplined assembler often beats a great retriever feeding a dumb 'concatenate top-10' step. Keep your eye on this stage as the course unfolds; the capstone framework (Module 11) is essentially a pluggable, observable, budget-aware Assemble layer wrapped around interchangeable retrievers."
+      },
+      {
+        "type": "callout",
+        "style": "interview-tip",
+        "body": "🎯 **Interview Tip**: When asked to 'design a RAG system,' do not start at the vector DB. Sketch the six stages, name a concrete tool per stage, and then say where you would spend your reliability budget — Assemble and Observe. That framing signals senior-level systems thinking immediately."
+      },
+      {
+        "type": "callout",
+        "style": "note",
+        "body": "📎 **Note**: Keep this diagram open as a personal scorecard. As you finish each module, write the one or two techniques you learned into the matching stage. By the capstone you will have a complete, tool-annotated reference architecture you authored yourself."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Every context system reduces to six stages: Ingest, Index, Retrieve, Assemble, Generate, Observe.",
+          "Observe closes the loop, feeding evaluation and cost metrics back into the upstream stages.",
+          "Both OSS and Microsoft provide a complete per-stage toolchain; choose deliberately on cost, control, and compliance.",
+          "Assemble is the center of gravity for context engineering and the core of the capstone framework."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "18 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["six-stage pipeline", "reference architecture", "assemble stage", "tool mapping", "feedback loop"],
+    "nextLesson": "les-02-01"
+  }
+}

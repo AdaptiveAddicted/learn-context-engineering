@@ -1,0 +1,62 @@
+{
+  "lessonId": "les-10-03",
+  "title": "PII, Redaction, and Data Governance",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "Prompt injection is the attacker getting *in*; data leakage is sensitive information getting *out*. Your index is built from real documents, and those documents are full of names, account numbers, health details, and secrets. Every one of those is a liability the moment it lands in a prompt, a log, or a response to the wrong user. Governing that data — detecting and redacting PII, and enforcing who is allowed to retrieve what — is not a compliance afterthought; it is core context engineering, because the safest context is the context that never contained the sensitive bits it did not need."
+      },
+      {
+        "type": "concept",
+        "heading": "Two Layers of Protection: Redaction and Access Control",
+        "body": "Protecting sensitive data in a RAG pipeline requires defending at two distinct points. **Redaction** removes or masks PII from the *content* itself — ideally **at ingestion**, before text is ever embedded and indexed (so the sensitive value never persists in your vector store), and again **at context assembly** as a backstop before text enters the prompt. Tools: Microsoft Presidio (OSS, customizable recognizers) and Azure AI Language PII detection (managed) identify entities (names, SSNs, emails, medical record numbers) and replace them with placeholders. **Access control** governs *who* can retrieve *which* documents — even non-PII content may be confidential to a department or a clearance level. This means attaching access metadata (owner, group, sensitivity label) to every chunk and **filtering retrieval by the requesting user's identity** so a query only ever searches documents that user is authorized to see. The two layers are orthogonal and both required: redaction handles the data that *is* retrieved; access control handles *whether* it should be retrieved at all.",
+        "keyPoint": "Defend data on two axes: redact PII from content (at ingestion, backstopped at assembly), and filter retrieval by the requesting user's permissions."
+      },
+      {
+        "type": "code-example",
+        "heading": "PII Redaction at Ingestion and Identity-Filtered Retrieval",
+        "language": "python",
+        "code": "from presidio_analyzer import AnalyzerEngine\nfrom presidio_anonymizer import AnonymizerEngine\n\nanalyzer, anonymizer = AnalyzerEngine(), AnonymizerEngine()\n\n# --- Redaction at INGESTION: PII never enters the vector store ---\ndef redact(text: str) -> str:\n    findings = analyzer.analyze(text=text, language=\"en\",\n        entities=[\"PERSON\", \"EMAIL_ADDRESS\", \"US_SSN\", \"CREDIT_CARD\", \"PHONE_NUMBER\"])\n    return anonymizer.anonymize(text=text, analyzer_results=findings).text\n\ndef ingest(doc_text: str, acl_groups: list[str], sensitivity: str):\n    clean = redact(doc_text)                       # mask PII before embedding\n    vectorstore.add_texts(\n        texts=[clean],\n        metadatas=[{\"acl_groups\": acl_groups,      # who may retrieve this\n                    \"sensitivity\": sensitivity}],  # e.g. 'internal','confidential'\n    )\n\n# --- Access control at RETRIEVAL: filter by the caller's identity/groups ---\ndef secure_retrieve(query: str, user_groups: list[str]):\n    # Azure AI Search supports security trimming via OData filters on a field.\n    return vectorstore.similarity_search(\n        query, k=8,\n        filter={\"acl_groups\": {\"$in\": user_groups}},   # only docs user may see\n    )\n\n# --- Backstop: redact again at assembly in case anything slipped through ---\ndef assemble(query: str, user_groups: list[str]) -> str:\n    docs = secure_retrieve(query, user_groups)\n    return \"\\n\\n\".join(redact(d.page_content) for d in docs)\n# Result: PII is masked before indexing, retrieval is identity-scoped, and a\n# second redaction pass guards the prompt boundary.",
+        "annotations": [
+          { "line": 13, "note": "Redacting at ingestion is the strongest control — the raw PII value is never embedded, so it cannot leak via similarity search or a stolen index." },
+          { "line": 25, "note": "Security trimming: the retrieval filter intersects document ACL groups with the caller's groups, so unauthorized docs are never even candidates." },
+          { "line": 30, "note": "A second redaction pass at assembly is defense in depth — it catches PII in documents that were indexed before redaction was enabled." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Governance: Residency, Retention, and Auditability",
+        "body": "Beyond per-request redaction and access control sit organization-wide **governance** constraints you must design the pipeline to honor. **Data residency** — regulations (GDPR, regional sovereignty) may require that data and its processing stay in a specific geography, which dictates where your vector store, models, and logs live (Azure region selection, EU data boundary). **Retention** — sensitive data should not live forever; define how long chunks, logs, and conversation history persist and build deletion/expiry into the store, honoring 'right to be forgotten' requests by being able to delete a user's data from the index. **Auditability** — you must be able to answer 'who accessed what data, when, and why', which means logging retrieval events with the requesting identity and the documents returned (carefully, without logging the PII itself). These constraints interact with everything: residency limits which models and regions you use, retention shapes your memory architecture (Module 7), and auditability is the bridge to the Responsible AI controls of the next lesson. Governance is not bolted on at the end; it is a design input from day one.",
+        "keyPoint": "Governance means designing for data residency (geography), retention (deletion/expiry), and auditability (who accessed what) from the start, not as an afterthought."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Critical**: Redact *before* embedding, not just before the prompt. Once PII is embedded into your vector store, it persists in every backup and is exposed by any index breach — and embeddings can leak information about their source text. Ingestion-time redaction is the only way to ensure the raw value never persists."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Common Mistake**: Logging full prompts and retrieved context for debugging (Module 8 tracing) and inadvertently logging PII. Redact or hash sensitive fields in traces, and scope log access — your observability pipeline must not become your biggest data-leak surface."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Defend data on two axes: redact PII from content and filter retrieval by the caller's permissions (security trimming).",
+          "Redact at ingestion so raw PII never enters the vector store, with a second redaction pass at assembly as a backstop.",
+          "Use Presidio (OSS) or Azure AI Language for PII detection; attach ACL/sensitivity metadata to every chunk.",
+          "Governance requires designing for data residency, retention/deletion, and auditability from day one — including PII-safe logging."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "25 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["PII redaction", "Microsoft Presidio", "Azure AI Language PII", "security trimming", "access control", "data residency", "retention", "auditability"],
+    "nextLesson": "les-10-04"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "lessonId": "les-07-03",
+  "title": "Memory in Semantic Kernel and Azure",
+  "content": {
+    "sections": [
+      {
+        "type": "intro",
+        "heading": null,
+        "body": "mem0 gave you a focused memory layer; now you need memory that lives inside an enterprise application stack with auth, scaling, and compliance baked in. Semantic Kernel plus Azure AI Search is Microsoft's answer: persistent memory over a managed vector index, scoped by user and session, with retention policies you can defend to an auditor. This lesson builds session- and user-scoped memory on the managed stack and confronts the retention questions that hobby projects ignore."
+      },
+      {
+        "type": "concept",
+        "heading": "Memory as a Connector Over a Vector Store",
+        "body": "Semantic Kernel treats memory as a pluggable store behind a uniform interface: you save text records with an embedding and metadata, and you search them by semantic similarity. Backing it with **Azure AI Search** gives you a managed, scalable vector index (everything from Module 2.4) with enterprise features — security trimming, scaling, and integration with Azure identity. The pattern is the same extract-and-retrieve loop as mem0, but the store is a production search service rather than a local index. You define a **collection** per memory scope, save consolidated facts as records tagged with `user_id` and `session_id`, and at inference you search the right collection with the right filter so a user only ever retrieves *their* memories. The connector abstraction means you can develop against an in-memory store and swap to Azure AI Search for production with minimal code change.",
+        "keyPoint": "Semantic Kernel exposes memory as a save/search connector; backing it with Azure AI Search adds managed scale, security trimming, and identity integration."
+      },
+      {
+        "type": "code-example",
+        "heading": "User- and Session-Scoped Memory in Semantic Kernel",
+        "language": "python",
+        "code": "import asyncio, time\nfrom semantic_kernel import Kernel\nfrom semantic_kernel.connectors.ai.open_ai import (\n    AzureChatCompletion, AzureTextEmbedding)\nfrom semantic_kernel.connectors.memory.azure_ai_search import (\n    AzureAISearchCollection)\nfrom semantic_kernel.data import (\n    VectorStoreRecordDataField, VectorStoreRecordKeyField,\n    VectorStoreRecordVectorField, vectorstoremodel)\nfrom dataclasses import dataclass\nfrom typing import Annotated\n\n@vectorstoremodel\n@dataclass\nclass MemoryRecord:\n    id: Annotated[str, VectorStoreRecordKeyField]\n    text: Annotated[str, VectorStoreRecordDataField()]\n    user_id: Annotated[str, VectorStoreRecordDataField(is_filterable=True)]\n    session_id: Annotated[str, VectorStoreRecordDataField(is_filterable=True)]\n    created_at: Annotated[float, VectorStoreRecordDataField(is_filterable=True)]\n    embedding: Annotated[list[float], VectorStoreRecordVectorField(dimensions=1536)]\n\nasync def main():\n    collection = AzureAISearchCollection[str, MemoryRecord](\n        data_model_type=MemoryRecord, collection_name=\"agent-memory\")\n    await collection.create_collection_if_not_exists()\n\n    # SAVE a consolidated fact, scoped to user + session.\n    rec = MemoryRecord(\n        id=\"m1\", text=\"User prefers phone contact.\",\n        user_id=\"u-123\", session_id=\"s-9\", created_at=time.time(),\n        embedding=embed(\"User prefers phone contact.\", 1536))\n    await collection.upsert(rec)\n\n    # RETRIEVE only THIS user's memories via a security/scope filter.\n    results = await collection.vectorized_search(\n        vector=embed(\"how to contact the user?\", 1536),\n        options={\"filter\": \"user_id eq 'u-123'\", \"top\": 3})\n    async for r in results.results:\n        print(round(r.score, 3), r.record.text)\n\nasyncio.run(main())",
+        "annotations": [
+          { "line": 18, "note": "user_id and session_id are filterable fields — the basis for scoping retrieval so users never see each other's memories." },
+          { "line": 20, "note": "created_at enables retention/expiry policies: a scheduled job can purge records older than the policy window." },
+          { "line": 38, "note": "The filter enforces per-user isolation at query time — a hard requirement for multi-tenant, compliant memory (Module 10)." }
+        ],
+        "runnable": true
+      },
+      {
+        "type": "concept",
+        "heading": "Session vs. User Scope and Retention Policies",
+        "body": "Enterprise memory needs explicit **scoping** and **retention**. *Session-scoped* memory lives for one conversation and is discarded (or archived) when it ends — good for transient working context that should not persist. *User-scoped* memory persists across sessions and is the durable preference/fact store that makes the assistant feel personal. *Organization-scoped* memory (shared knowledge) is broader still. You implement scope with filter fields (as above) and **retention** with a `created_at`/`expires_at` field plus a scheduled purge: support tickets might retain memory for 90 days, a personal assistant indefinitely (with user consent), a regulated workflow for a legally-defined period. Retention is not a feature you bolt on later — it is a compliance requirement that shapes the schema. Design it in from the first record, because retrofitting deletion and expiry onto a memory store full of unscoped data is painful and risky.",
+        "keyPoint": "Implement session/user/org scope with filter fields and retention with timestamp fields plus a scheduled purge — design both in from the start."
+      },
+      {
+        "type": "callout",
+        "style": "tip",
+        "body": "🛠️ **Pro Tip**: Develop against Semantic Kernel's in-memory or volatile store for fast local iteration, then swap the connector to Azure AI Search for production. The record model and save/search code stay identical — only the collection wiring changes."
+      },
+      {
+        "type": "callout",
+        "style": "warning",
+        "body": "⚠️ **Compliance note**: Per-user filters must be enforced server-side and tested. A bug that lets one user's filter retrieve another user's memories is a serious data-leak incident. Treat scope filters as security controls, not conveniences, and cover them with tests."
+      },
+      {
+        "type": "summary",
+        "keyTakeaways": [
+          "Semantic Kernel exposes memory as a save/search connector; Azure AI Search backs it with managed scale and security trimming.",
+          "Scope memory with filterable user_id/session_id fields so retrieval is isolated per user and session.",
+          "Retention needs timestamp fields plus a scheduled purge — design scope and retention into the schema from the start.",
+          "Per-user scope filters are security controls: enforce server-side and cover with tests to prevent cross-user leakage."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "estimatedReadTime": "30 min",
+    "difficulty": "advanced",
+    "conceptsIntroduced": ["Semantic Kernel memory", "memory connectors", "session scope", "user scope", "retention policy", "scheduled purge"],
+    "nextLesson": "les-07-04"
+  }
+}
